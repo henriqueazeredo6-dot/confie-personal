@@ -29,6 +29,12 @@ O profissional pode buscar por nome ou e-mail, filtrar por situação e consulta
 
 ![Lista de alunos fictícios com planos, objetivos e controles de acesso](docs/alunos.png)
 
+### Biblioteca de exercícios
+
+Antes de montar uma ficha, o personal pode buscar exercícios pelo nome e consultar o grupo muscular, a dificuldade e a descrição de cada movimento. Os oito exemplos foram cadastrados sem fotos ou vídeos.
+
+![Biblioteca com busca e cartões de exercícios organizados por nome](docs/biblioteca.png)
+
 ### Criação de treinos
 
 O personal monta o Treino A de Lia Prado com quatro exercícios. Em cada um, define séries, repetições, carga e descanso. As setas permitem mudar a ordem dos exercícios.
@@ -54,6 +60,24 @@ No celular, Lia registra as séries e acompanha o tempo da sessão. Na captura, 
 O painel reúne as medidas da avaliação selecionada e o histórico da aluna. O personal pode consultar os registros anteriores e exportar a avaliação em PDF.
 
 ![Avaliação física fictícia com indicadores de composição corporal e três registros mensais](docs/avaliacoes.png)
+
+### Evolução do aluno
+
+Ao selecionar Lia, o personal vê o objetivo de hipertrofia, os indicadores mais recentes e as datas das três avaliações realizadas entre outubro e dezembro.
+
+![Painel de evolução com peso, gordura corporal, altura e histórico de avaliações](docs/evolucao.png)
+
+### Mensagens
+
+Na conversa de exemplo, Lia conta como registrou as cargas e as séries do Treino A. O personal pode buscar outros alunos na lista de contatos sem sair da tela.
+
+![Conversa fictícia entre Alex e Lia sobre o registro do treino](docs/mensagens.png)
+
+### Relatórios
+
+O personal escolhe o aluno e o período para gerar um PDF com os dados do sistema. Na opção manual, pode descrever os objetivos, a frequência e as mudanças observadas durante o acompanhamento.
+
+![Geração automática e formulário manual de relatório de outubro a dezembro de 2026](docs/relatorios.png)
 
 ### Financeiro
 
