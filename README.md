@@ -11,6 +11,45 @@ Aplicação web para personal trainers e alunos. O profissional monta o treino, 
 
 **Python · Flask · PostgreSQL via Supabase · Jinja · JavaScript · PWA**
 
+## Conheça as telas
+
+Todas as capturas foram geradas em ambiente local com nomes, contatos, treinos e pagamentos fictícios.
+
+![Página inicial do Confie Personal com opções de cadastro e acesso](docs/inicio.png)
+
+### Painel do personal
+
+O painel reúne a quantidade de alunos e os check-ins registrados pelo profissional e pelos alunos. Os atalhos permitem cadastrar um aluno, criar um treino ou agendar uma aula.
+
+![Painel do personal com indicadores e ações rápidas](docs/dashboard.png)
+
+### Gestão de alunos
+
+O profissional pode buscar por nome ou e-mail, filtrar por situação e consultar o objetivo e o plano de cada aluno.
+
+![Lista de alunos fictícios com planos, objetivos e controles de acesso](docs/alunos.png)
+
+### Financeiro
+
+No exemplo de dezembro, nove pagamentos somam R$ 2.160 e três parcelas de R$ 240 seguem pendentes. A tela também reúne os lembretes de mensalidade.
+
+![Extrato mensal com valores recebidos, pendências e histórico de pagamentos](docs/financeiro.png)
+
+### Portal do aluno
+
+O aluno consulta a frequência mensal e o tempo total de treino. Cada registro mostra o treino realizado, a data e a duração.
+
+![Histórico de check-ins do aluno no computador](docs/checkins.png)
+
+<details>
+<summary><strong>Ver a mesma tela no celular</strong></summary>
+
+<p align="center">
+  <img src="docs/mobile-checkins.png" width="340" alt="Histórico de check-ins no celular com navegação inferior">
+</p>
+
+</details>
+
 ## Do planejamento ao acompanhamento
 
 | Etapa | Personal | Aluno |
