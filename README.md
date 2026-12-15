@@ -29,6 +29,32 @@ O profissional pode buscar por nome ou e-mail, filtrar por situação e consulta
 
 ![Lista de alunos fictícios com planos, objetivos e controles de acesso](docs/alunos.png)
 
+### Criação de treinos
+
+O personal monta o Treino A de Lia Prado com quatro exercícios. Em cada um, define séries, repetições, carga e descanso. As setas permitem mudar a ordem dos exercícios.
+
+![Formulário de criação do Treino A com quatro exercícios de membros superiores](docs/criacao.png)
+
+### Agenda
+
+O personal consulta os próximos compromissos e os lembretes de aula. Para iniciar uma sessão, seleciona o aluno e o treino na própria agenda.
+
+![Agenda com o Treino A selecionado para Lia Prado e a lista de compromissos](docs/agenda.png)
+
+### Execução do treino pelo aluno
+
+No celular, Lia registra as séries e acompanha o tempo da sessão. Na captura, ela concluiu o primeiro dos quatro exercícios do Treino A. A área de vídeo está vazia porque o exercício de demonstração não tem mídia cadastrada.
+
+<p align="center">
+  <img src="docs/execucao.png" width="340" alt="Treino em andamento no celular com cronômetro e três séries de supino concluídas">
+</p>
+
+### Avaliações físicas
+
+O painel reúne as medidas da avaliação selecionada e o histórico da aluna. O personal pode consultar os registros anteriores e exportar a avaliação em PDF.
+
+![Avaliação física fictícia com indicadores de composição corporal e três registros mensais](docs/avaliacoes.png)
+
 ### Financeiro
 
 No exemplo de dezembro, nove pagamentos somam R$ 2.160 e três parcelas de R$ 240 seguem pendentes. A tela também reúne os lembretes de mensalidade.
