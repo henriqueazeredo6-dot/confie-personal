@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Anamnese', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ══════════════════════════════════════════════════════════════
+           VARIÁVEIS E RESET
+        ══════════════════════════════════════════════════════════════ */
+        :root {
+            --ana-accent:     #ff6b00;
+            --ana-accent-dim: rgba(255,107,0,.12);
+            --ana-accent-mid: rgba(255,107,0,.25);
+            --ana-sidebar-bg: #0d0d11;
+            --ana-main-bg:    #0b0b0f;
+            --ana-card-bg:    rgba(255,255,255,.03);
+            --ana-card-border:rgba(255,255,255,.07);
+            --ana-input-bg:   rgba(255,255,255,.04);
+            --ana-input-border:rgba(255,255,255,.09);
+            --ana-text-1: #f0f0f5;
+            --ana-text-2: #a0a4b0;
+            --ana-text-3: #5a5e6a;
+            --ana-success-bg:  rgba(34,197,94,.1);
+            --ana-success-col: #4ade80;
+            --ana-success-bdr: rgba(34,197,94,.2);
+            --ana-error-bg:    rgba(239,68,68,.1);
+            --ana-error-col:   #f87171;
+            --ana-error-bdr:   rgba(239,68,68,.2);
+            --ana-radius: 12px;
+            --ana-radius-sm: 8px;
+            --ana-trans: .18s ease;
+        }
+
+        /* ══════════════════════════════════════════════════════════════
+           LAYOUT PRINCIPAL
+        ══════════════════════════════════════════════════════════════ */
+        .ana-wrap {
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 72px);
+            overflow: hidden;
+            background: var(--ana-main-bg);
+        }
+
+        .ana-page-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 2rem;
+            padding: 1.35rem 1.5rem 1.15rem;
+            border-bottom: 1px solid var(--ana-card-border);
+            background: linear-gradient(180deg, rgba(255,107,0,.04) 0%, transparent 100%);
+            flex-shrink: 0;
+        }
+
+        .ana-page-copy { min-width: 0; }
+        .ana-page-eyebrow {
+            margin: 0 0 .35rem;
+            color: var(--ana-accent);
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+        }
+        .ana-page-title {
+            margin: 0;
+            color: var(--ana-text-1);
+            font-size: 1.55rem;
+            line-height: 1.2;
+            font-weight: 700;
+        }
+        .ana-page-description {
+            margin: .45rem 0 0;
+            color: var(--ana-text-2);
+            font-size: .84rem;
+            line-height: 1.5;
+        }
+        .ana-student-filter {
+            width: min(320px, 100%);
+            flex-shrink: 0;
+        }
+        .ana-student-filter label {
+            display: block;
+            margin-bottom: .45rem;
+            color: var(--ana-text-2);
+            font-size: .7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+        .ana-student-filter svg { top: calc(50% + .7rem); }
+
+        /* ══════════════════════════════════════════════════════════════
+           SIDEBAR — LISTA DE ALUNOS
+        ══════════════════════════════════════════════════════════════ */
+        .ana-sidebar {
+            background: var(--ana-sidebar-bg);
+            border-right: 1px solid var(--ana-card-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .ana-sidebar-head {
+            padding: 1.25rem 1rem 1rem;
+            border-bottom: 1px solid var(--ana-card-border);
+            flex-shrink: 0;
+        }
+
+        .ana-sidebar-title {
+            font-size: .65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: var(--ana-accent);
+            margin-bottom: .85rem;
+        }
+
+        /* Campo de busca */
+        .ana-search {
+            position: relative;
+        }
+        .ana-search svg {
+            position: absolute;
+            left: .75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            color: var(--ana-text-3);
+            pointer-events: none;
+        }
+        .ana-search input,
+        .ana-search select {
+            width: 100%;
+            background: var(--ana-input-bg);
+            border: 1px solid var(--ana-input-border);
+            border-radius: var(--ana-radius-sm);
+            color: var(--ana-text-1);
+            padding: .6rem .75rem .6rem 2.25rem;
+            font-size: .82rem;
+            transition: border-color var(--ana-trans), background var(--ana-trans);
+        }
+        .ana-search input::placeholder { color: var(--ana-text-3); }
+        .ana-search select { appearance: none; cursor: pointer; }
+        .ana-search input:focus {
+            outline: none;
+            border-color: var(--ana-accent-mid);
+            background: rgba(255,107,0,.03);
+        }
+
+        /* Lista */
+        .ana-student-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: .5rem .5rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,.08) transparent;
+        }
+        .ana-student-list::-webkit-scrollbar { width: 4px; }
+        .ana-student-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 4px; }
+
+        .ana-student-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .6rem .75rem;
+            border-radius: var(--ana-radius-sm);
+            cursor: pointer;
+            transition: background var(--ana-trans);
+            text-decoration: none;
+            color: inherit;
+            margin-bottom: 2px;
+        }
+        .ana-student-item:hover { background: rgba(255,255,255,.04); }
+        .ana-student-item.is-active { background: var(--ana-accent-dim); }
+
+        /* Avatar */
+        .ana-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,107,0,.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: .76rem;
+            font-weight: 700;
+            color: var(--ana-accent);
+            text-transform: uppercase;
+            border: 1.5px solid rgba(255,107,0,.15);
+            transition: background var(--ana-trans), border-color var(--ana-trans);
+        }
+        .ana-student-item.is-active .ana-avatar {
+            background: var(--ana-accent);
+            border-color: var(--ana-accent);
+            color: #fff;
+        }
+
+        .ana-student-info { min-width: 0; flex: 1; }
+        .ana-student-name {
+            font-size: .84rem;
+            font-weight: 600;
+            color: var(--ana-text-1);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+            transition: color var(--ana-trans);
+        }
+        .ana-student-item.is-active .ana-student-name { color: var(--ana-accent); }
+        .ana-student-email {
+            font-size: .71rem;
+            color: var(--ana-text-3);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        /* Indicador de ficha preenchida */
+        .ana-has-badge {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ana-accent);
+            flex-shrink: 0;
+            opacity: .7;
+        }
+
+        /* ══════════════════════════════════════════════════════════════
+           ÁREA PRINCIPAL
+        ══════════════════════════════════════════════════════════════ */
+        .ana-content {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            width: 100%;
+            min-height: 0;
+            overflow: hidden;
+            background: var(--ana-main-bg);
+        }
+
+        /* ── Cabeçalho do aluno ativo ─────────────────────────────── */
+        .ana-content-head {
+            padding: 1.25rem 1.5rem 0;
+            border-bottom: 1px solid var(--ana-card-border);
+            flex-shrink: 0;
+            background: linear-gradient(180deg, rgba(255,107,0,.03) 0%, transparent 100%);
+        }
+
+        .ana-student-badge {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .ana-avatar-lg {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--ana-accent), #cc4f00);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .95rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 3px rgba(255,107,0,.15), 0 4px 16px rgba(255,107,0,.2);
+        }
+
+        .ana-student-badge-info { flex: 1; min-width: 0; }
+        .ana-student-badge-info h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--ana-text-1);
+            margin: 0 0 .15rem;
+        }
+        .ana-student-badge-info p {
+            font-size: .75rem;
+            color: var(--ana-text-3);
+            margin: 0;
+        }
+
+        .ana-last-saved {
+            font-size: .7rem;
+            color: var(--ana-text-3);
+            background: var(--ana-card-bg);
+            border: 1px solid var(--ana-card-border);
+            border-radius: 99px;
+            padding: .25rem .75rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* ── Tabs ─────────────────────────────────────────────────── */
+        .ana-tabs {
+            display: flex;
+            gap: .25rem;
+            padding-bottom: 0;
+        }
+
+        .ana-tab {
+            padding: .65rem 1.1rem;
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--ana-text-3);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color var(--ana-trans), border-color var(--ana-trans);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: .45rem;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            letter-spacing: .01em;
+        }
+        .ana-tab:hover { color: var(--ana-text-2); }
+        .ana-tab.active {
+            color: var(--ana-accent);
+            border-bottom-color: var(--ana-accent);
+        }
+        .ana-tab svg { width: 13px; height: 13px; }
+
+        .ana-tab-badge {
+            background: var(--ana-accent);
+            color: #fff;
+            font-size: .62rem;
+            padding: .1rem .4rem;
+            border-radius: 99px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        /* ══════════════════════════════════════════════════════════════
+           FEEDBACK / ALERTAS
+        ══════════════════════════════════════════════════════════════ */
+        .ana-feedback-wrap {
+            padding: .75rem 1.5rem 0;
+            flex-shrink: 0;
+        }
+        .ana-feedback {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            padding: .7rem 1rem;
+            border-radius: var(--ana-radius-sm);
+            font-size: .82rem;
+            font-weight: 500;
+        }
+        .ana-feedback svg { width: 16px; height: 16px; flex-shrink: 0; }
+        .ana-feedback-ok {
+            background: var(--ana-success-bg);
+            color: var(--ana-success-col);
+            border: 1px solid var(--ana-success-bdr);
+        }
+        .ana-feedback-err {
+            background: var(--ana-error-bg);
+            color: var(--ana-error-col);
+            border: 1px solid var(--ana-error-bdr);
+        }
+
+        .ana-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: .75rem;
+            background: rgba(255,107,0,.06);
+            border: 1px solid rgba(255,107,0,.15);
+            border-radius: var(--ana-radius-sm);
+            padding: .9rem 1rem;
+            margin-bottom: 1rem;
+        }
+        .ana-alert svg { width: 17px; height: 17px; color: var(--ana-accent); flex-shrink: 0; margin-top: .1rem; }
+        .ana-alert p { font-size: .82rem; color: var(--ana-text-2); margin: 0; line-height: 1.5; }
+
+        /* ══════════════════════════════════════════════════════════════
+           CORPO SCROLLÁVEL
+        ══════════════════════════════════════════════════════════════ */
+        .ana-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,.07) transparent;
+        }
+        .ana-body::-webkit-scrollbar { width: 4px; }
+        .ana-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.07); border-radius: 4px; }
+
+        /* Tab visibility */
+        .ana-tab-pane { display: none; }
+        .ana-tab-pane.active { display: block; }
+
+        /* ══════════════════════════════════════════════════════════════
+           SEÇÕES DO FORMULÁRIO
+        ══════════════════════════════════════════════════════════════ */
+        .ana-card {
+            background: var(--ana-card-bg);
+            border: 1px solid var(--ana-card-border);
+            border-radius: var(--ana-radius);
+            padding: 1.25rem 1.35rem;
+            margin-bottom: 1rem;
+            transition: border-color var(--ana-trans);
+        }
+        .ana-card:hover { border-color: rgba(255,255,255,.11); }
+
+        .ana-card-header {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            margin-bottom: 1.1rem;
+        }
+
+        .ana-card-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: var(--ana-accent-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--ana-accent);
+        }
+        .ana-card-icon svg { width: 15px; height: 15px; }
+
+        .ana-card-title {
+            font-size: .72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            color: var(--ana-accent);
+        }
+
+        .ana-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: .85rem;
+        }
+
+        .ana-field {
+            display: flex;
+            flex-direction: column;
+            gap: .35rem;
+        }
+        .ana-field.full { grid-column: 1 / -1; }
+
+        .ana-field label {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--ana-text-2);
+            letter-spacing: .02em;
+        }
+
+        .ana-field textarea {
+            background: var(--ana-input-bg);
+            border: 1px solid var(--ana-input-border);
+            border-radius: var(--ana-radius-sm);
+            color: var(--ana-text-1);
+            padding: .75rem .9rem;
+            font-size: .84rem;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 90px;
+            transition: border-color var(--ana-trans), background var(--ana-trans), box-shadow var(--ana-trans);
+            line-height: 1.55;
+        }
+        .ana-field textarea::placeholder { color: var(--ana-text-3); }
+        .ana-field textarea:focus {
+            outline: none;
+            border-color: var(--ana-accent-mid);
+            background: rgba(255,107,0,.025);
+            box-shadow: 0 0 0 3px rgba(255,107,0,.07);
+        }
+
+        /* Dica de campo */
+        .ana-field-hint {
+            font-size: .68rem;
+            color: var(--ana-text-3);
+            line-height: 1.4;
+        }
+
+        /* ══════════════════════════════════════════════════════════════
+           BARRA DE AÇÕES
+        ══════════════════════════════════════════════════════════════ */
+        .ana-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            padding: .9rem 1.5rem;
+            border-top: 1px solid var(--ana-card-border);
+            flex-shrink: 0;
+            background: rgba(0,0,0,.15);
+        }
+
+        .ana-actions-info {
+            font-size: .75rem;
+            color: var(--ana-text-3);
+        }
+
+        .ana-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .65rem 1.5rem;
+            border-radius: var(--ana-radius-sm);
+            font-size: .82rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: background var(--ana-trans), transform var(--ana-trans), box-shadow var(--ana-trans);
+            letter-spacing: .02em;
+            text-decoration: none;
+        }
+        .ana-btn svg { width: 15px; height: 15px; }
+
+        .ana-btn-primary {
+            background: var(--ana-accent);
+            color: #fff;
+            box-shadow: 0 2px 12px rgba(255,107,0,.25);
+        }
+        .ana-btn-primary:hover {
+            background: #e05a00;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 18px rgba(255,107,0,.35);
+        }
+        .ana-btn-primary:active { transform: translateY(0); }
+
+        .ana-btn-ghost {
+            background: transparent;
+            color: var(--ana-text-2);
+            border: 1px solid var(--ana-card-border);
+        }
+        .ana-btn-ghost:hover { background: rgba(255,255,255,.04); color: var(--ana-text-1); }
+
+        /* ══════════════════════════════════════════════════════════════
+           ABA ARQUIVOS
+        ══════════════════════════════════════════════════════════════ */
+        .ana-upload-card {
+            background: var(--ana-card-bg);
+            border: 1.5px dashed rgba(255,107,0,.2);
+            border-radius: var(--ana-radius);
+            padding: 2rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color var(--ana-trans), background var(--ana-trans);
+            margin-bottom: 1rem;
+        }
+        .ana-upload-card:hover {
+            border-color: rgba(255,107,0,.45);
+            background: rgba(255,107,0,.02);
+        }
+
+        .ana-upload-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--ana-accent-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto .75rem;
+            color: var(--ana-accent);
+        }
+        .ana-upload-icon svg { width: 22px; height: 22px; }
+
+        .ana-upload-card strong {
+            display: block;
+            font-size: .9rem;
+            color: var(--ana-text-1);
+            margin-bottom: .3rem;
+            font-weight: 600;
+        }
+        .ana-upload-card small {
+            font-size: .76rem;
+            color: var(--ana-text-3);
+            line-height: 1.5;
+            display: block;
+        }
+
+        .ana-upload-input { display: none; }
+
+        .ana-upload-selected {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            background: var(--ana-accent-dim);
+            border-radius: var(--ana-radius-sm);
+            padding: .5rem .85rem;
+            margin: .5rem 0;
+            font-size: .8rem;
+            color: var(--ana-accent);
+            font-weight: 500;
+        }
+        .ana-upload-selected svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+        .ana-upload-submit {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            margin-top: .75rem;
+            background: var(--ana-accent);
+            color: #fff;
+            border: none;
+            border-radius: var(--ana-radius-sm);
+            padding: .65rem 1.5rem;
+            font-size: .82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background var(--ana-trans), transform var(--ana-trans);
+            box-shadow: 0 2px 12px rgba(255,107,0,.2);
+        }
+        .ana-upload-submit svg { width: 15px; height: 15px; }
+        .ana-upload-submit:hover { background: #e05a00; transform: translateY(-1px); }
+
+        .ana-files-divider {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            margin: 1.25rem 0 1rem;
+        }
+        .ana-files-divider span {
+            font-size: .65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            color: var(--ana-text-3);
+            white-space: nowrap;
+        }
+        .ana-files-divider::before,
+        .ana-files-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--ana-card-border);
+        }
+
+        /* Lista de arquivos */
+        .ana-file-list { display: flex; flex-direction: column; gap: .5rem; }
+
+        .ana-file-row {
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+            background: var(--ana-card-bg);
+            border: 1px solid var(--ana-card-border);
+            border-radius: var(--ana-radius-sm);
+            padding: .75rem 1rem;
+            transition: background var(--ana-trans), border-color var(--ana-trans);
+        }
+        .ana-file-row:hover {
+            background: rgba(255,255,255,.05);
+            border-color: rgba(255,255,255,.11);
+        }
+
+        .ana-file-icon-wrap {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: var(--ana-accent-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--ana-accent);
+        }
+        .ana-file-icon-wrap svg { width: 17px; height: 17px; }
+
+        .ana-file-meta { flex: 1; min-width: 0; }
+        .ana-file-name {
+            font-size: .84rem;
+            font-weight: 600;
+            color: var(--ana-text-1);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+            text-decoration: none;
+            transition: color var(--ana-trans);
+        }
+        .ana-file-name:hover { color: var(--ana-accent); }
+        .ana-file-date {
+            font-size: .7rem;
+            color: var(--ana-text-3);
+            margin-top: .1rem;
+            display: block;
+        }
+
+        .ana-file-actions-row { display: flex; gap: .4rem; flex-shrink: 0; align-items: center; }
+
+        .ana-file-dl {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--ana-accent);
+            background: var(--ana-accent-dim);
+            border-radius: 6px;
+            padding: .3rem .65rem;
+            text-decoration: none;
+            transition: background var(--ana-trans);
+            border: 1px solid rgba(255,107,0,.15);
+        }
+        .ana-file-dl:hover { background: var(--ana-accent-mid); }
+
+        .ana-file-del {
+            font-size: .72rem;
+            font-weight: 600;
+            color: #f87171;
+            background: rgba(239,68,68,.08);
+            border: 1px solid rgba(239,68,68,.15);
+            border-radius: 6px;
+            padding: .3rem .65rem;
+            cursor: pointer;
+            transition: background var(--ana-trans);
+        }
+        .ana-file-del:hover { background: rgba(239,68,68,.18); }
+
+        .ana-files-empty {
+            text-align: center;
+            padding: 2.5rem 1.5rem;
+            color: var(--ana-text-3);
+        }
+        .ana-files-empty-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--ana-card-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto .85rem;
+        }
+        .ana-files-empty-icon svg { width: 22px; height: 22px; opacity: .3; }
+        .ana-files-empty p { font-size: .83rem; line-height: 1.6; }
+
+        .ana-refresh-link {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            font-size: .73rem;
+            color: var(--ana-text-3);
+            text-decoration: none;
+            transition: color var(--ana-trans);
+            margin-bottom: .5rem;
+        }
+        .ana-refresh-link:hover { color: var(--ana-text-2); }
+        .ana-refresh-link svg { width: 12px; height: 12px; }
+
+        /* ══════════════════════════════════════════════════════════════
+           ESTADO VAZIO (sem aluno selecionado)
+        ══════════════════════════════════════════════════════════════ */
+        .ana-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 360px;
+            margin: 1.5rem;
+            padding: 2rem;
+            border: 1px dashed var(--ana-card-border);
+            border-radius: var(--ana-radius);
+            text-align: center;
+            color: var(--ana-text-3);
+            background: rgba(255,255,255,.015);
+        }
+        .ana-empty-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--ana-card-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+        }
+        .ana-empty-icon svg { width: 32px; height: 32px; opacity: .25; }
+        .ana-empty h3 { font-size: 1rem; color: var(--ana-text-2); margin-bottom: .4rem; font-weight: 600; }
+        .ana-empty p { font-size: .83rem; line-height: 1.6; max-width: 240px; }
+
+        /* ══════════════════════════════════════════════════════════════
+           MOBILE — iOS & Android
+        ══════════════════════════════════════════════════════════════ */
+        @media (max-width: 768px) {
+            .page-anamnese .dashboard-main {
+                padding-top: 5.5rem !important;
+                padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
+            }
+            .ana-wrap { min-height: calc(100vh - 64px); }
+            .ana-page-header {
+                align-items: stretch;
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1.15rem 1rem;
+            }
+            .ana-page-title { font-size: 1.35rem; }
+            .ana-student-filter { width: 100%; }
+            .ana-content { min-height: 60vh; }
+            .ana-empty {
+                min-height: 300px;
+                margin: 1rem;
+                padding: 1.5rem;
+            }
+            .ana-grid-2 { grid-template-columns: 1fr; }
+
+            /* Layout: empilha sidebar + conteúdo */
+            .ana-wrap {
+                grid-template-columns: 1fr;
+                height: auto;
+                overflow: visible;
+            }
+
+            /* Sidebar compacta: só o seletor */
+            .ana-sidebar {
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--ana-card-border);
+                overflow: visible;
+            }
+            .ana-sidebar-head { padding: .85rem 1rem; }
+            .ana-sidebar-title { margin-bottom: .55rem; }
+
+            /* O student-list fica oculto no mobile (usamos só o select) */
+            .ana-student-list { display: none; }
+
+            /* Cabeçalho do conteúdo */
+            .ana-content-head { padding: 1rem 1rem 0; }
+            .ana-student-badge { gap: .65rem; margin-bottom: .75rem; }
+            .ana-avatar-lg { width: 40px; height: 40px; font-size: .82rem; }
+            .ana-student-badge-info h2 { font-size: .95rem; }
+            .ana-last-saved { display: none; }
+
+            /* Tabs: scroll horizontal se não couberem */
+            .ana-tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                gap: 0;
+                padding-right: 1rem;
+            }
+            .ana-tabs::-webkit-scrollbar { display: none; }
+            .ana-tab {
+                white-space: nowrap;
+                min-height: 44px;         /* tap target iOS */
+                padding: .65rem 1rem;
+                font-size: .8rem;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            /* Corpo da ficha */
+            .ana-body { padding: 1rem; }
+
+            /* Grid: coluna única */
+            .ana-grid-2 { grid-template-columns: 1fr; }
+
+            /* Previne zoom no iOS (font-size < 16px) */
+            .ana-field textarea,
+            .ana-search input,
+            .ana-search select { font-size: 16px !important; }
+
+            /* Textarea: um pouco menor para não ocupar a tela inteira */
+            .ana-field textarea { min-height: 72px; }
+
+            /* Barra de ações fixa no rodapé com safe-area */
+            .ana-actions {
+                position: sticky;
+                bottom: 0;
+                z-index: 10;
+                padding: .75rem 1rem;
+                padding-bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
+                background: rgba(11,11,15,.97);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+                flex-wrap: wrap;
+                gap: .5rem;
+            }
+            .ana-actions-info { font-size: .7rem; width: 100%; }
+            .ana-btn { min-height: 44px; width: 100%; justify-content: center; }
+
+            /* Upload card */
+            .ana-upload-card { padding: 1.5rem 1rem; }
+            .ana-upload-submit { width: 100%; justify-content: center; min-height: 44px; }
+
+            /* Arquivo rows: botões maiores */
+            .ana-file-dl,
+            .ana-file-del { padding: .45rem .9rem; font-size: .78rem; min-height: 36px; }
+
+            /* Feedback wrap */
+            .ana-feedback-wrap { padding: .65rem 1rem 0; }
+
+            /* Conteúdo mínimo */
+            .ana-content { min-height: 50vh; overflow: visible; }
+        }
+
+        /* Extra-pequeno: telas < 375px (iPhone SE, Android compacto) */
+        @media (max-width: 375px) {
+            .ana-student-badge-info h2 { font-size: .88rem; }
+            .ana-tab { font-size: .74rem; padding: .6rem .8rem; }
+            .ana-card { padding: 1rem; }
+            .ana-card-title { font-size: .68rem; }
+        }
+
+        /* Remove hover em touch */
+        @media (hover: none) {
+            .ana-card:hover { border-color: var(--ana-card-border); }
+            .ana-file-row:hover { background: var(--ana-card-bg); border-color: var(--ana-card-border); }
+        }
+        .ana-preview-overlay { position: fixed; inset: 0; z-index: 500; display: none; background: rgba(0,0,0,.82); }
+        .ana-preview-overlay.open { display: flex; flex-direction: column; }
+        .ana-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; background: #15151c; border-bottom: 1px solid rgba(255,255,255,.1); }
+        .ana-preview-bar strong { color: #fff; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ana-preview-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+        .ana-preview-actions a, .ana-preview-actions button { color: #fff; background: rgba(255,255,255,.1); border: none; border-radius: 6px; padding: .4rem .75rem; font-size: .8rem; cursor: pointer; text-decoration: none; }
+        .ana-preview-actions a:hover, .ana-preview-actions button:hover { background: rgba(255,255,255,.2); }
+        #ana-preview-frame { flex: 1; width: 100%; border: none; background: #000; }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-anamnese">
+    {% set aluno_ativo = aluno_ativo|default({}, true) %}
+    {% set alunos_lista = alunos|default([], true) %}
+    {% set anamnese = anamnese|default({}, true) %}
+    {% set google_drive = google_drive|default({}, true) %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main" style="padding:0; overflow-y:auto; overflow-x:hidden; box-sizing:border-box;">
+            <div class="ana-wrap">
+
+                <header class="ana-page-header">
+                    <div class="ana-page-copy">
+                        <p class="ana-page-eyebrow">Anamnese</p>
+                        <h1 class="ana-page-title">Histórico de saúde</h1>
+                        <p class="ana-page-description">Selecione um aluno para visualizar e atualizar a ficha médica.</p>
+                    </div>
+                    <form class="ana-search ana-student-filter" action="{{ anamnese_url|default('/anamnese', true) }}" method="get">
+                        <label for="aluno_id">Selecionar aluno</label>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M8 10l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <select id="aluno_id" name="aluno_id" onchange="this.form.submit()">
+                            <option value="">Selecione um aluno</option>
+                            {% for aluno in alunos_lista %}
+                            <option value="{{ aluno.id }}" {% if aluno_ativo and aluno.id == aluno_ativo.id %}selected{% endif %}>{{ aluno.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </header>
+                <!-- ════════════════════════════════════════════════════
+                     ÁREA PRINCIPAL
+                ════════════════════════════════════════════════════ -->
+                <div class="ana-content">
+                    {% if aluno_ativo and aluno_ativo.id %}
+                    {% set initials_ativo = (aluno_ativo.nome or 'A')[:2] | upper %}
+
+                    <!-- Cabeçalho do aluno -->
+                    <div class="ana-content-head">
+                        <div class="ana-student-badge">
+                            <div class="ana-avatar-lg">{{ initials_ativo }}</div>
+                            <div class="ana-student-badge-info">
+                                <h2>{{ aluno_ativo.nome }}</h2>
+                                <p>{{ aluno_ativo.email|default('', true) }}</p>
+                            </div>
+                            {% if anamnese.atualizado_em %}
+                            <span class="ana-last-saved">
+                                Atualizado em {{ anamnese.atualizado_em }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="ana-tabs">
+                            <button class="ana-tab active" onclick="switchTab('ficha', this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                                    <rect x="9" y="3" width="6" height="4" rx="1"/>
+                                    <path d="M9 12h6M9 16h4"/>
+                                </svg>
+                                Ficha Médica
+                            </button>
+                            <button class="ana-tab" onclick="switchTab('arquivos', this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3.5 7.8C3.5 6.25 4.75 5 6.3 5H10l2 2h5.7c1.55 0 2.8 1.25 2.8 2.8v6.4c0 1.55-1.25 2.8-2.8 2.8H6.3c-1.55 0-2.8-1.25-2.8-2.8V7.8Z"/>
+                                </svg>
+                                Arquivos
+                                {% if google_drive.files %}
+                                <span class="ana-tab-badge">{{ google_drive.files|length }}</span>
+                                {% endif %}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Feedback -->
+                    {% if sucesso or erro %}
+                    <div class="ana-feedback-wrap">
+                        {% if sucesso %}
+                        <div class="ana-feedback ana-feedback-ok">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M20 6L9 17l-5-5"/>
+                            </svg>
+                            {{ sucesso }}
+                        </div>
+                        {% endif %}
+                        {% if erro %}
+                        <div class="ana-feedback ana-feedback-err">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                            </svg>
+                            {{ erro }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- ════ TAB: FICHA MÉDICA ════ -->
+                    <div id="tab-ficha" class="ana-tab-pane active ana-body">
+                        <form id="anamnese-form"
+                              action="{{ salvar_anamnese_url|default('/anamnese/salvar', true) }}"
+                              method="post">
+                            <input type="hidden" name="csrf_token"       value="{{ csrf_token() }}">
+                            <input type="hidden" name="aluno_id"         value="{{ aluno_ativo.id }}">
+                            <input type="hidden" name="profissional_id"  value="{{ profissional_id|default('', true) }}">
+                            <input type="hidden" name="anamnese_id"      value="{{ anamnese.id|default('', true) }}">
+
+                            <!-- Seção: Histórico & Condições -->
+                            <div class="ana-card">
+                                <div class="ana-card-header">
+                                    <div class="ana-card-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 2a5 5 0 100 10A5 5 0 0012 2z"/>
+                                            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                                        </svg>
+                                    </div>
+                                    <span class="ana-card-title">Histórico &amp; Condições</span>
+                                </div>
+                                <div class="ana-grid-2">
+                                    <div class="ana-field full">
+                                        <label for="f-historico">Histórico médico</label>
+                                        <textarea id="f-historico" name="historico_medico" rows="3"
+                                            placeholder="Doenças preexistentes, cirurgias, medicamentos em uso...">{{ anamnese.historico_medico|default('', true) }}</textarea>
+                                        <span class="ana-field-hint">Inclua diagnósticos relevantes e tratamentos atuais</span>
+                                    </div>
+                                    <div class="ana-field">
+                                        <label for="f-restricoes">Restrições físicas</label>
+                                        <textarea id="f-restricoes" name="restricoes_fisicas" rows="3"
+                                            placeholder="Limitações, contraindicações a exercícios...">{{ anamnese.restricoes_fisicas|default('', true) }}</textarea>
+                                    </div>
+                                    <div class="ana-field">
+                                        <label for="f-lesoes">Lesões</label>
+                                        <textarea id="f-lesoes" name="lesoes" rows="3"
+                                            placeholder="Lesões atuais ou histórico de lesões...">{{ anamnese.lesoes|default('', true) }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seção: Atividade & Objetivos -->
+                            <div class="ana-card">
+                                <div class="ana-card-header">
+                                    <div class="ana-card-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="ana-card-title">Atividade &amp; Objetivos</span>
+                                </div>
+                                <div class="ana-grid-2">
+                                    <div class="ana-field">
+                                        <label for="f-atividade">Atividade física anterior</label>
+                                        <textarea id="f-atividade" name="atividade_fisica_anterior" rows="3"
+                                            placeholder="Modalidades praticadas, frequência, tempo de treino...">{{ anamnese.atividade_fisica_anterior|default('', true) }}</textarea>
+                                    </div>
+                                    <div class="ana-field">
+                                        <label for="f-objetivos">Objetivos</label>
+                                        <textarea id="f-objetivos" name="objetivos" rows="3"
+                                            placeholder="Emagrecimento, hipertrofia, condicionamento...">{{ anamnese.objetivos|default('', true) }}</textarea>
+                                    </div>
+                                    <div class="ana-field full">
+                                        <label for="f-obs">Observações adicionais</label>
+                                        <textarea id="f-obs" name="observacoes" rows="3"
+                                            placeholder="Outras informações relevantes para o treino...">{{ anamnese.observacoes|default('', true) }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </form>
+                    </div>
+
+                    <!-- Barra de salvar (visível apenas na aba ficha) -->
+                    <div id="actions-ficha" class="ana-actions">
+                        <span class="ana-actions-info">
+                            {% if anamnese.id %}Ficha existente — edite e salve para atualizar{% else %}Preencha e salve a ficha médica{% endif %}
+                        </span>
+                        <button class="ana-btn ana-btn-primary" type="submit" form="anamnese-form">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M20 6L9 17l-5-5"/>
+                            </svg>
+                            Salvar ficha
+                        </button>
+                    </div>
+
+                    <!-- ════ TAB: ARQUIVOS ════ -->
+                    <div id="tab-arquivos" class="ana-tab-pane ana-body">
+                        {% if google_drive.ready %}
+
+                            {% if google_drive.can_upload %}
+                            <form action="{{ google_drive.upload_url }}" method="post" enctype="multipart/form-data"
+                                  id="upload-form"
+                                  onsubmit="handleUploadSubmit(this)">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <label class="ana-upload-card" for="arquivo_anamnese_new">
+                                    <div class="ana-upload-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                            <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/>
+                                            <path d="M5 17.5V19h14v-1.5"/>
+                                        </svg>
+                                    </div>
+                                    <strong>Clique para selecionar arquivo</strong>
+                                    <small>PDF, imagem, documento ou exame — enviado direto ao Google Drive</small>
+                                </label>
+                                <input id="arquivo_anamnese_new"
+                                       class="ana-upload-input"
+                                       name="arquivo"
+                                       type="file"
+                                       required
+                                       onchange="onFileSelected(this)">
+
+                                <div id="upload-selected" style="display:none;" class="ana-upload-selected">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M7 3.5h6l4 4V20.5H7V3.5Z"/><path d="M13 3.5v4h4"/>
+                                    </svg>
+                                    <span id="filename-display"></span>
+                                </div>
+
+                                <div style="text-align:center;">
+                                    <button id="upload-btn" class="ana-upload-submit" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                            <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/>
+                                            <path d="M5 17.5V19h14v-1.5"/>
+                                        </svg>
+                                        Enviar arquivo
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-top:.5rem; flex-wrap:wrap;">
+                                {% if google_drive.can_connect and google_drive.connect_url %}
+                                <a href="{{ google_drive.connect_url }}" class="ana-refresh-link">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 17.5V19h14v-1.5"/>
+                                    </svg>
+                                    Reconectar / trocar conta do Google
+                                </a>
+                                {% else %}<span></span>{% endif %}
+                                {% if google_drive.refresh_url %}
+                                <a href="{{ google_drive.refresh_url }}" class="ana-refresh-link">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M4 12a8 8 0 018-8 8 8 0 016.93 4M20 12a8 8 0 01-8 8 8 8 0 01-6.93-4"/>
+                                        <path d="M16 4l2.93 4H15M8 20l-2.93-4H9"/>
+                                    </svg>
+                                    Atualizar lista
+                                </a>
+                                {% endif %}
+                            </div>
+
+                            {% else %}
+                            <div class="ana-alert">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                                </svg>
+                                <p>Modo leitura — faça login com o Google para enviar arquivos.
+                                    {% if google_drive.can_connect %}
+                                    <a href="{{ google_drive.connect_url }}"
+                                       style="color:var(--ana-accent);margin-left:.4rem;font-weight:600;">Conectar agora →</a>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            {% endif %}
+
+                            {% if google_drive.files %}
+                            <div class="ana-files-divider">
+                                <span>Arquivos do aluno</span>
+                            </div>
+                            <div class="ana-file-list" id="lista-arquivos-aluno">
+                                {% for arquivo in google_drive.files %}
+                                <div class="ana-file-row">
+                                    <div class="ana-file-icon-wrap">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                            <path d="M7 3.5h6l4 4V20.5H7V3.5Z"/><path d="M13 3.5v4h4"/>
+                                        </svg>
+                                    </div>
+                                    <div class="ana-file-meta">
+                                        <a class="ana-file-name" href="{{ arquivo.download_url }}"
+                                           {% if arquivo.is_folder %}target="_blank" rel="noopener"{% endif %}>
+                                            {{ arquivo.name }}
+                                        </a>
+                                        <span class="ana-file-date">{{ arquivo.modifiedTime|default(arquivo.createdTime, true) }}</span>
+                                    </div>
+                                    <div class="ana-file-actions-row">
+                                        {% if not arquivo.is_folder %}
+                                        <button type="button" class="ana-file-dl ana-file-prev" data-id="{{ arquivo.id }}" data-name="{{ arquivo.name }}">Visualizar</button>
+                                        {% endif %}
+                                        <a class="ana-file-dl" href="{{ arquivo.download_url }}"
+                                           {% if arquivo.is_folder %}target="_blank" rel="noopener"{% endif %}>
+                                            {{ arquivo.download_label|default('Baixar', true) }}
+                                        </a>
+                                        {% if not arquivo.is_folder %}
+                                        <form action="{{ url_for('excluir_arquivo_anamnese', aluno_id=aluno_ativo.id, file_id=arquivo.id) }}"
+                                              method="post" style="margin:0"
+                                              onsubmit="return confirm('Mover para a lixeira do Google Drive?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="ana-file-del" type="submit">Excluir</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            {% else %}
+                            <div class="ana-files-empty">
+                                <div class="ana-files-empty-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                                        <path d="M3.5 7.8C3.5 6.25 4.75 5 6.3 5H10l2 2h5.7c1.55 0 2.8 1.25 2.8 2.8v6.4c0 1.55-1.25 2.8-2.8 2.8H6.3c-1.55 0-2.8-1.25-2.8-2.8V7.8Z"/>
+                                    </svg>
+                                </div>
+                                <p>Nenhum arquivo enviado ainda.<br>Use o campo acima para adicionar o primeiro.</p>
+                            </div>
+                            {% endif %}
+
+                        {% else %}
+                        <div class="ana-alert">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                            </svg>
+                            <p>
+                                {{ google_drive.error|default('Google Drive não conectado. Faça login com o Google para habilitar o envio de arquivos.', true) }}
+                                {% if google_drive.can_connect %}
+                                <a href="{{ google_drive.connect_url }}"
+                                   style="color:var(--ana-accent);margin-left:.4rem;font-weight:600;">Conectar agora →</a>
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% else %}
+                    <!-- ════ ESTADO VAZIO ════ -->
+                    {% if sucesso %}
+                    <div class="ana-feedback-wrap">
+                        <div class="ana-feedback ana-feedback-ok">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M20 6L9 17l-5-5"/>
+                            </svg>
+                            {{ sucesso }}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if erro %}
+                    <div class="ana-feedback-wrap">
+                        <div class="ana-feedback ana-feedback-err">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+                            </svg>
+                            {{ erro }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="ana-empty">
+                        <div class="ana-empty-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                                <rect x="9" y="3" width="6" height="4" rx="1"/>
+                                <path d="M9 12h6M9 16h4"/>
+                            </svg>
+                        </div>
+                        <h3>Selecione um aluno</h3>
+                        <p>Escolha um aluno no campo acima para visualizar e editar a ficha médica.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Dados ocultos para integração -->
+            <section aria-label="Dados para integração" hidden>
+                <form id="anamnese-contexto">
+                    <input type="hidden" name="profissional_id"    value="{{ profissional_id|default('', true) }}">
+                    <input type="hidden" name="aluno_id_ativo"     value="{{ aluno_ativo.id|default('', true) }}">
+                    <input type="hidden" name="buscar_anamnese_url" value="{{ buscar_anamnese_url|default('/anamnese/buscar', true) }}">
+                    <input type="hidden" name="salvar_anamnese_url" value="{{ salvar_anamnese_url|default('/anamnese/salvar', true) }}">
+                    <input type="hidden" name="atualizado_em"      value="{{ anamnese.atualizado_em|default('', true) }}">
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        /* ── Troca de abas ────────────────────────────────────────── */
+        function switchTab(name, btn) {
+            document.querySelectorAll('.ana-tab-pane').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.ana-tab').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            btn.classList.add('active');
+            const actions = document.getElementById('actions-ficha');
+            if (actions) actions.style.display = name === 'ficha' ? 'flex' : 'none';
+        }
+
+        /* ── Ativar aba de arquivos via hash ──────────────────────── */
+        if (window.location.hash === '#arquivos-aluno') {
+            const btn = document.querySelectorAll('.ana-tab')[1];
+            if (btn) switchTab('arquivos', btn);
+        }
+
+        /* ── Exibir nome do arquivo selecionado ───────────────────── */
+        function onFileSelected(input) {
+            const name = input.files[0]?.name || '';
+            const wrap = document.getElementById('upload-selected');
+            const display = document.getElementById('filename-display');
+            if (wrap && display) {
+                display.textContent = name;
+                wrap.style.display = name ? 'flex' : 'none';
+            }
+        }
+
+        /* ── Feedback ao enviar arquivo ───────────────────────────── */
+        function handleUploadSubmit(form) {
+            const btn = document.getElementById('upload-btn');
+            if (btn) {
+                btn.textContent = 'Enviando...';
+                btn.disabled = true;
+            }
+        }
+
+        /* ── Auto-dismissal de feedbacks ─────────────────────────── */
+        document.querySelectorAll('.ana-feedback').forEach(el => {
+            setTimeout(() => {
+                el.style.transition = 'opacity .5s';
+                el.style.opacity = '0';
+                setTimeout(() => el.style.display = 'none', 500);
+            }, 4000);
+        });
+    </script>
+    <!-- Modal de pre-visualizacao de arquivos do Drive -->
+    <div class="ana-preview-overlay" id="ana-preview">
+        <div class="ana-preview-bar">
+            <strong id="ana-preview-title">Arquivo</strong>
+            <div class="ana-preview-actions">
+                <a id="ana-preview-open" href="#" target="_blank" rel="noopener">Abrir no Drive</a>
+                <button type="button" id="ana-preview-close">Fechar &#10005;</button>
+            </div>
+        </div>
+        <iframe id="ana-preview-frame" src="" allow="autoplay"></iframe>
+    </div>
+    <script>
+        (function(){
+            var ov = document.getElementById('ana-preview');
+            var fr = document.getElementById('ana-preview-frame');
+            if (!ov) return;
+            function abrir(id, name){
+                fr.src = 'https://drive.google.com/file/d/' + id + '/preview';
+                document.getElementById('ana-preview-title').textContent = name || 'Arquivo';
+                document.getElementById('ana-preview-open').href = 'https://drive.google.com/file/d/' + id + '/view';
+                ov.classList.add('open');
+            }
+            function fechar(){ ov.classList.remove('open'); fr.src = ''; }
+            document.querySelectorAll('.ana-file-prev').forEach(function(el){
+                el.addEventListener('click', function(){ abrir(el.getAttribute('data-id'), el.getAttribute('data-name')); });
+            });
+            document.getElementById('ana-preview-close').addEventListener('click', fechar);
+            ov.addEventListener('click', function(e){ if (e.target === ov) fechar(); });
+            document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fechar(); });
+        })();
+    </script>
+</body>
+</html>

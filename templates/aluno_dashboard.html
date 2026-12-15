@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Dashboard do Aluno', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="aluno-page page-aluno-dashboard">
+    {% set pagina_ativa = pagina_ativa|default('dashboard', true) %}
+    {% set treinos_do_dia = treinos_do_dia|default([], true) %}
+    {% set tem_treino_do_dia = treinos_do_dia|length > 0 %}
+    {% set total_exercicios_do_dia = treinos_do_dia|sum(attribute='total_exercicios') %}
+    {% set total_checkins_resumo = total_checkins|default(checkins_totais|default(0, true), true)|int %}
+    {% set total_avaliacoes_resumo = total_avaliacoes|default(avaliacoes_totais|default(0, true), true)|int %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>{{ marca_nome|default('', true) }}</span>
+                </a>
+                <p class="sidebar-user">{{ aluno_nome|default('', true) }}</p>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal do aluno">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>Dashboard</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'meu_treino' %}is-active{% endif %}" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">
+                    <span>Meu Treino</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'checkins' %}is-active{% endif %}" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">
+                    <span>Meus Check-ins</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ aluno_agenda_url|default('/aluno/agenda', true) }}">
+                    <span>Agendar Aula</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">
+                    <span>Mensagens</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ aluno_financeiro_url|default('/aluno/financeiro', true) }}">
+                    <span>Financeiro</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ aluno_evolucao_url|default('/aluno/evolucao', true) }}">
+                    <span>Evolução</span>
+                </a>
+
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">
+                    <span>Sair</span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="aluno-header">
+                <h1 class="aluno-main-title">Dashboard</h1>
+                <p class="aluno-main-subtitle">Olá{% if aluno_nome %}, {{ aluno_nome }}{% endif %}</p>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="aluno-highlight-card ui-card{% if not tem_treino_do_dia %} aluno-highlight-empty{% endif %}" aria-label="Treino do dia">
+                {% if tem_treino_do_dia %}
+                {% for treino in treinos_do_dia %}
+                <div class="aluno-highlight-item">
+                    <div class="aluno-highlight-head">
+                        <div>
+                            <p class="aluno-kicker">{% if loop.first %}Treino do dia{% endif %}</p>
+                            <h2>{{ treino.nome|default('Treino do dia', true) }}</h2>
+                        </div>
+                        <span class="aluno-highlight-count">{{ treino.total_exercicios|default('0 exercícios', true) }}</span>
+                    </div>
+
+                    <div class="aluno-highlight-line">
+                        {% if treino.exercicio_destaque_imagem %}
+                        <span class="treinos-exercise-thumb" aria-hidden="true">
+                            <img src="{{ treino.exercicio_destaque_imagem }}" alt="">
+                        </span>
+                        {% endif %}
+                        <strong>{{ treino.exercicio_destaque|default('Exercício principal', true) }}</strong>
+                        <span>{{ treino.prescricao|default('Consulte os detalhes para iniciar', true) }}</span>
+                    </div>
+
+                    <a class="button ui-btn ui-btn-primary button-block aluno-start-button" href="{{ treino.iniciar_url|default('/aluno/treinos/iniciar', true) }}">
+                        Iniciar treino
+                    </a>
+                </div>
+                {% endfor %}
+                {% elif treinos_concluidos_hoje|default(0, true) > 0 %}
+                <div class="aluno-highlight-head">
+                    <div>
+                        <p class="aluno-kicker">Treino do dia</p>
+                        <h2>Treino do dia concluído</h2>
+                    </div>
+                    <span class="aluno-highlight-count">0 exercícios</span>
+                </div>
+
+                <div class="aluno-highlight-line">
+                    <strong>Você já concluiu {% if treinos_concluidos_hoje > 1 %}os {{ treinos_concluidos_hoje }} treinos de hoje{% else %}o treino de hoje{% endif %}.</strong>
+                    <span>Quer repetir? Abra "Meu Treino".</span>
+                </div>
+                {% else %}
+                <div class="aluno-highlight-head">
+                    <div>
+                        <p class="aluno-kicker">Treino do dia</p>
+                        <h2>Nenhum treino atribuído para hoje</h2>
+                    </div>
+                    <span class="aluno-highlight-count">0 exercícios</span>
+                </div>
+
+                <div class="aluno-highlight-line">
+                    <strong>Seu personal ainda não vinculou um treino para esta data.</strong>
+                    <span>Volte depois ou abra "Meu Treino".</span>
+                </div>
+
+                <a class="button ui-btn ui-btn-secondary button-secondary button-block aluno-start-button" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">
+                    Ver meus treinos
+                </a>
+                {% endif %}
+            </section>
+
+            <section class="aluno-stats-grid" aria-label="Indicadores do aluno">
+                <article class="aluno-stat-card ui-card">
+                    <div class="aluno-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M7 8L9 6L12 9L10 11L7 8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                            <path d="M14 15L16 13L19 16L17 18L14 15Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                            <path d="M10 11L14 15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                        </svg>
+                        <p>Treino do dia</p>
+                    </div>
+                    <strong>{% if tem_treino_do_dia %}Atribuído{% elif treinos_concluidos_hoje|default(0, true) > 0 %}Concluído{% else %}Sem treino{% endif %}</strong>
+                    <span>
+                        {% if tem_treino_do_dia %}
+                            {{ total_exercicios_do_dia }} exercícios planejados{% if treinos_do_dia|length > 1 %} em {{ treinos_do_dia|length }} treinos{% endif %}
+                        {% elif treinos_concluidos_hoje|default(0, true) > 0 %}
+                            Já concluído hoje
+                        {% else %}
+                            Aguardando novo treino
+                        {% endif %}
+                    </span>
+                </article>
+
+                <a class="aluno-stat-card aluno-stat-card-link ui-card" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}" aria-label="Ver meus check-ins">
+                    <div class="aluno-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20 7L10 17L5 12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p>Check-ins</p>
+                    </div>
+                    <div class="aluno-stat-checkins">
+                        <div class="aluno-stat-checkins-item">
+                            <strong>{{ total_checkins_aluno|default(0, true) }}</strong>
+                            <span>Meu check-in</span>
+                        </div>
+                        <div class="aluno-stat-checkins-item">
+                            <strong>{{ total_checkins_personal|default(0, true) }}</strong>
+                            <span>Check-in pelo personal</span>
+                        </div>
+                    </div>
+                    <span class="aluno-stat-ver">Ver histórico ›</span>
+                </a>
+
+                <article class="aluno-stat-card ui-card">
+                    <div class="aluno-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 16L9 11L13 15L20 8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M20 12V8H16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p>Avaliações</p>
+                    </div>
+                    <strong>{{ total_avaliacoes_resumo }}</strong>
+                    <span>Registros físicos</span>
+                </article>
+            </section>
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="aluno-dashboard-contexto" class="ui-form">
+                    <input type="hidden" name="aluno_id" value="{{ aluno_id|default('', true) }}">
+                    <input type="hidden" name="treino_dia_id" value="{{ treinos_do_dia[0].id|default('', true) if tem_treino_do_dia else '' }}">
+                    <input type="hidden" name="dia_referencia" value="{{ dia_referencia|default('', true) }}">
+                    <input type="hidden" name="meu_treino_url" value="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">
+                    <input type="hidden" name="iniciar_treino_url_base" value="{{ iniciar_treino_url|default('/aluno/treinos/iniciar', true) }}">
+                </form>
+            </section>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

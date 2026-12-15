@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Evolução', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --ev-accent:      #ff6b00;
+            --ev-accent-dim:  rgba(255,107,0,.1);
+            --ev-accent-mid:  rgba(255,107,0,.22);
+            --ev-card-bg:     rgba(255,255,255,.025);
+            --ev-card-border: rgba(255,255,255,.07);
+            --ev-input-bg:    rgba(255,255,255,.04);
+            --ev-input-bdr:   rgba(255,255,255,.09);
+            --ev-text-1: #f0f0f5;
+            --ev-text-2: #a0a4b0;
+            --ev-text-3: #5a5e6a;
+            --ev-radius:    12px;
+            --ev-radius-sm: 8px;
+            --ev-trans:     .18s ease;
+        }
+
+        /* ── Cabeçalho ── */
+        .ev-header {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 1rem; padding: 1.5rem 1.75rem 1.25rem;
+            border-bottom: 1px solid var(--ev-card-border);
+            flex-wrap: wrap;
+        }
+        .ev-header-eyebrow {
+            font-size: .65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .12em; color: var(--ev-accent); margin-bottom: .3rem;
+        }
+        .ev-header h1 {
+            font-size: 1.5rem; font-weight: 800; color: var(--ev-text-1);
+            letter-spacing: -.02em; margin-bottom: .2rem;
+        }
+        .ev-header-sub { font-size: .8rem; color: var(--ev-text-3); }
+
+        /* Seletor de aluno no cabeçalho */
+        .ev-student-select-wrap {
+            display: flex; flex-direction: column; gap: .3rem; align-self: center;
+            min-width: 220px;
+        }
+        .ev-student-select-wrap label { font-size: .72rem; font-weight: 600; color: var(--ev-text-3); }
+        .ev-student-select-wrap select {
+            background: var(--ev-input-bg); border: 1px solid var(--ev-input-bdr);
+            border-radius: var(--ev-radius-sm); color: var(--ev-text-1);
+            padding: .6rem .85rem; font-size: .84rem; cursor: pointer;
+            transition: border-color var(--ev-trans), box-shadow var(--ev-trans);
+        }
+        .ev-student-select-wrap select:focus {
+            outline: none; border-color: var(--ev-accent-mid);
+            box-shadow: 0 0 0 3px rgba(255,107,0,.07);
+        }
+        .ev-student-select-wrap select option { background: #1a1a22; color: var(--ev-text-1); }
+
+        /* ── Feedback ── */
+        .ev-feedback {
+            display: flex; align-items: center; gap: .6rem;
+            padding: .7rem 1rem; border-radius: var(--ev-radius-sm);
+            font-size: .82rem; font-weight: 500; margin: .75rem 1.75rem 0;
+        }
+        .ev-feedback svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .ev-feedback-ok  { background: rgba(34,197,94,.1);  color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+        .ev-feedback-err { background: rgba(239,68,68,.1);  color: #f87171; border: 1px solid rgba(239,68,68,.2); }
+
+        /* ── Stats principais ── */
+        .ev-stats-row {
+            display: grid; grid-template-columns: repeat(4,1fr); gap: .85rem;
+            padding: 1.25rem 1.75rem 0;
+        }
+        .ev-stat-card {
+            background: var(--ev-card-bg); border: 1px solid var(--ev-card-border);
+            border-radius: var(--ev-radius); padding: 1rem 1.15rem;
+            transition: border-color var(--ev-trans), background var(--ev-trans);
+        }
+        .ev-stat-card:hover { border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+        .ev-stat-icon {
+            width: 34px; height: 34px; border-radius: 9px;
+            background: var(--ev-accent-dim); color: var(--ev-accent);
+            display: flex; align-items: center; justify-content: center; margin-bottom: .75rem;
+        }
+        .ev-stat-icon svg { width: 17px; height: 17px; }
+        .ev-stat-label { font-size: .68rem; font-weight: 600; color: var(--ev-text-3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: .3rem; }
+        .ev-stat-value { font-size: 1.6rem; font-weight: 800; color: var(--ev-text-1); line-height: 1; letter-spacing: -.02em; }
+        .ev-stat-note { font-size: .72rem; color: var(--ev-text-3); margin-top: .3rem; display: block; }
+
+        /* ── Layout ── */
+        .ev-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 1.25rem;
+            padding: 1.25rem 1.75rem 2rem;
+        }
+
+        /* ── Painel principal ── */
+        .ev-main { display: flex; flex-direction: column; gap: 1rem; }
+
+        .ev-panel {
+            background: var(--ev-card-bg); border: 1px solid var(--ev-card-border);
+            border-radius: var(--ev-radius); padding: 1.2rem 1.35rem;
+            transition: border-color var(--ev-trans);
+        }
+        .ev-panel:hover { border-color: rgba(255,255,255,.11); }
+
+        .ev-panel-head {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap;
+        }
+        .ev-panel-eyebrow {
+            font-size: .63rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .1em; color: var(--ev-accent); margin-bottom: .2rem;
+        }
+        .ev-panel-title { font-size: .95rem; font-weight: 700; color: var(--ev-text-1); }
+
+        .ev-date-badge {
+            font-size: .72rem; font-weight: 600; color: var(--ev-accent);
+            background: var(--ev-accent-dim); border: 1px solid var(--ev-accent-mid);
+            border-radius: 99px; padding: .25rem .75rem; white-space: nowrap; flex-shrink: 0;
+        }
+
+        .ev-mini-grid {
+            display: grid; grid-template-columns: repeat(4,1fr); gap: .6rem;
+        }
+        .ev-mini-card {
+            background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06);
+            border-radius: var(--ev-radius-sm); padding: .75rem .85rem;
+        }
+        .ev-mini-label { font-size: .63rem; color: var(--ev-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .2rem; }
+        .ev-mini-value { font-size: .95rem; font-weight: 700; color: var(--ev-text-1); }
+
+        /* Estado vazio */
+        .ev-empty-panel {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 3rem 1.5rem; text-align: center;
+            background: var(--ev-card-bg); border: 1px dashed var(--ev-card-border);
+            border-radius: var(--ev-radius);
+        }
+        .ev-empty-icon {
+            width: 56px; height: 56px; border-radius: 50%;
+            background: rgba(255,255,255,.03); border: 1px solid var(--ev-card-border);
+            display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;
+        }
+        .ev-empty-icon svg { width: 26px; height: 26px; opacity: .25; }
+        .ev-empty-panel h3 { font-size: 1rem; color: var(--ev-text-2); margin-bottom: .35rem; }
+        .ev-empty-panel p  { font-size: .82rem; color: var(--ev-text-3); max-width: 260px; line-height: 1.6; }
+        .ev-layout-empty { grid-template-columns: minmax(0, 1fr); }
+
+        /* ── Sidebar ── */
+        .ev-sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        .ev-side-card {
+            background: var(--ev-card-bg); border: 1px solid var(--ev-card-border);
+            border-radius: var(--ev-radius); padding: 1.1rem 1.2rem;
+        }
+        .ev-side-pill {
+            display: inline-block; padding: .2rem .6rem; border-radius: 99px;
+            font-size: .65rem; font-weight: 700;
+            background: var(--ev-accent-dim); color: var(--ev-accent);
+            border: 1px solid var(--ev-accent-mid); flex-shrink: 0;
+        }
+
+        .ev-last-mini { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .85rem; }
+        .ev-last-mini-card {
+            background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06);
+            border-radius: var(--ev-radius-sm); padding: .6rem .75rem;
+        }
+        .ev-last-mini-label { font-size: .62rem; color: var(--ev-text-3); }
+        .ev-last-mini-val   { font-size: .9rem; font-weight: 700; color: var(--ev-text-1); }
+
+        /* Timeline do histórico */
+        .ev-timeline { display: flex; flex-direction: column; gap: 0; margin-top: .75rem; }
+
+        .ev-timeline-item {
+            display: flex; gap: .75rem; position: relative;
+            padding-bottom: 1rem;
+        }
+        .ev-timeline-item:last-child { padding-bottom: 0; }
+
+        .ev-timeline-left { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 20px; }
+        .ev-timeline-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--ev-accent); flex-shrink: 0; margin-top: .2rem;
+            box-shadow: 0 0 0 3px rgba(255,107,0,.15);
+        }
+        .ev-timeline-line {
+            flex: 1; width: 1px; background: var(--ev-card-border); margin-top: .3rem;
+        }
+        .ev-timeline-item:last-child .ev-timeline-line { display: none; }
+
+        .ev-timeline-body { flex: 1; min-width: 0; }
+        .ev-timeline-index { font-size: .62rem; font-weight: 700; color: var(--ev-text-3); text-transform: uppercase; letter-spacing: .07em; }
+        .ev-timeline-date  { font-size: .85rem; font-weight: 700; color: var(--ev-text-1); margin: .05rem 0 .2rem; }
+        .ev-timeline-desc  { font-size: .76rem; color: var(--ev-text-3); line-height: 1.5; }
+
+        .ev-timeline-empty { font-size: .82rem; color: var(--ev-text-3); padding: .5rem 0; }
+
+        @media (max-width: 1024px) { .ev-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 768px)  { .ev-stats-row { grid-template-columns: repeat(2,1fr); } .ev-mini-grid { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 640px)  { .ev-stats-row { padding: 1rem 1rem 0; } .ev-layout { padding: 1rem 1rem 2rem; } .ev-header { padding: 1.25rem 1rem 1rem; } }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-evolucao">
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main" style="padding:0; overflow-y:auto;">
+
+            <!-- Cabeçalho -->
+            <div class="ev-header">
+                <div>
+                    <p class="ev-header-eyebrow">Minha evolução</p>
+                    <h1>Acompanhe o progresso</h1>
+                    <p class="ev-header-sub">Selecione um aluno para visualizar os dados das avaliações.</p>
+                </div>
+
+                <form class="ev-student-select-wrap" action="{{ evolucao_url|default('/evolucao', true) }}" method="get">
+                    <label for="aluno_id">Aluno</label>
+                    <select id="aluno_id" name="aluno_id" onchange="this.form.submit()">
+                        <option value="">Selecione um aluno</option>
+                        {% for aluno in alunos %}
+                        <option value="{{ aluno.id }}" {% if aluno_selecionado and aluno.id == aluno_selecionado.id %}selected{% endif %}>{{ aluno.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            <!-- Feedback -->
+            {% if sucesso %}<div class="ev-feedback ev-feedback-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>{{ sucesso }}</div>{% endif %}
+            {% if erro %}<div class="ev-feedback ev-feedback-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>{{ erro }}</div>{% endif %}
+
+            {% if aluno_selecionado %}
+
+            <!-- Stats principais -->
+            <div class="ev-stats-row">
+                <div class="ev-stat-card">
+                    <div class="ev-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 100 10A5 5 0 0012 2z"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                    </div>
+                    <p class="ev-stat-label">Peso</p>
+                    <p class="ev-stat-value">{{ resumo_atual.peso|default('—', true) }}</p>
+                    <span class="ev-stat-note">Peso atual</span>
+                </div>
+                <div class="ev-stat-card">
+                    <div class="ev-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    </div>
+                    <p class="ev-stat-label">Gordura corporal</p>
+                    <p class="ev-stat-value">{{ resumo_atual.gordura|default('—', true) }}</p>
+                    <span class="ev-stat-note">Percentual atual</span>
+                </div>
+                <div class="ev-stat-card">
+                    <div class="ev-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg>
+                    </div>
+                    <p class="ev-stat-label">Altura</p>
+                    <p class="ev-stat-value">{{ resumo_atual.altura|default('—', true) }}</p>
+                    <span class="ev-stat-note">Altura registrada</span>
+                </div>
+                <div class="ev-stat-card">
+                    <div class="ev-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    </div>
+                    <p class="ev-stat-label">Avaliações</p>
+                    <p class="ev-stat-value">{{ total_avaliacoes|default(0, true) }}</p>
+                    <span class="ev-stat-note">Total registradas</span>
+                </div>
+            </div>
+
+            <!-- Layout -->
+            <div class="ev-layout">
+
+                <!-- ═══ Painel principal ═══ -->
+                <div class="ev-main">
+                    {% if resumo_atual and (resumo_atual.imc or resumo_atual.classificacao or resumo_atual.objetivo) %}
+                    <div class="ev-panel">
+                        <div class="ev-panel-head">
+                            <div>
+                                <p class="ev-panel-eyebrow">Resumo da avaliação</p>
+                                <p class="ev-panel-title">Dados principais</p>
+                            </div>
+                            {% if resumo_atual.data %}
+                            <span class="ev-date-badge">{{ resumo_atual.data }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="ev-mini-grid">
+                            <div class="ev-mini-card"><p class="ev-mini-label">Objetivo</p><p class="ev-mini-value">{{ resumo_atual.objetivo|default('—', true) }}</p></div>
+                            <div class="ev-mini-card"><p class="ev-mini-label">IMC</p><p class="ev-mini-value">{{ resumo_atual.imc|default('—', true) }}</p></div>
+                            <div class="ev-mini-card"><p class="ev-mini-label">Classificação</p><p class="ev-mini-value">{{ resumo_atual.classificacao|default('—', true) }}</p></div>
+                            <div class="ev-mini-card"><p class="ev-mini-label">Data</p><p class="ev-mini-value">{{ resumo_atual.data|default('—', true) }}</p></div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="ev-empty-panel">
+                        <div class="ev-empty-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </div>
+                        <h3>Sem dados de evolução</h3>
+                        <p>Selecione um aluno com avaliações cadastradas para visualizar o progresso.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- ═══ Sidebar ═══ -->
+                <aside class="ev-sidebar">
+
+                    <!-- Última avaliação -->
+                    <div class="ev-side-card">
+                        <div class="ev-panel-head">
+                            <div>
+                                <p class="ev-panel-eyebrow">Resumo recente</p>
+                                <p class="ev-panel-title">Última avaliação</p>
+                            </div>
+                            <span class="ev-side-pill">Mais recente</span>
+                        </div>
+                        <div class="ev-last-mini">
+                            <div class="ev-last-mini-card"><p class="ev-last-mini-label">Peso</p><p class="ev-last-mini-val">{{ ultima_avaliacao.peso|default('—', true) }}</p></div>
+                            <div class="ev-last-mini-card"><p class="ev-last-mini-label">Gordura</p><p class="ev-last-mini-val">{{ ultima_avaliacao.gordura|default('—', true) }}</p></div>
+                            <div class="ev-last-mini-card"><p class="ev-last-mini-label">Altura</p><p class="ev-last-mini-val">{{ ultima_avaliacao.altura|default('—', true) }}</p></div>
+                            <div class="ev-last-mini-card"><p class="ev-last-mini-label">IMC</p><p class="ev-last-mini-val">{{ ultima_avaliacao.imc|default('—', true) }}</p></div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline de histórico -->
+                    <div class="ev-side-card">
+                        <div class="ev-panel-head">
+                            <div>
+                                <p class="ev-panel-eyebrow">Histórico</p>
+                                <p class="ev-panel-title">Avaliações</p>
+                            </div>
+                        </div>
+                        <div class="ev-timeline">
+                            {% for item in historico %}
+                            <div class="ev-timeline-item">
+                                <div class="ev-timeline-left">
+                                    <div class="ev-timeline-dot"></div>
+                                    <div class="ev-timeline-line"></div>
+                                </div>
+                                <div class="ev-timeline-body">
+                                    <p class="ev-timeline-index">Avaliação {{ loop.index }}</p>
+                                    <p class="ev-timeline-date">{{ item.data }}</p>
+                                    <p class="ev-timeline-desc">{{ item.resumo|default(item.classificacao, true) }}</p>
+                                </div>
+                            </div>
+                            {% else %}
+                            <p class="ev-timeline-empty">Nenhum histórico disponível para este aluno.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            {% else %}
+            <div class="ev-layout ev-layout-empty">
+                <div class="ev-empty-panel">
+                    <div class="ev-empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    </div>
+                    <h3>Selecione um aluno</h3>
+                    <p>Os dados de evolução serão exibidos após a seleção de um aluno.</p>
+                </div>
+            </div>
+            {% endif %}
+
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        document.querySelectorAll('.ev-feedback').forEach(el => {
+            setTimeout(() => { el.style.transition='opacity .5s'; el.style.opacity='0'; setTimeout(()=>el.style.display='none',500); }, 4000);
+        });
+    </script>
+</body>
+</html>

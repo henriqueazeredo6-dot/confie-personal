@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Agenda', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ══════════════════════════════════════════════════════════════
+           VARIÁVEIS
+        ══════════════════════════════════════════════════════════════ */
+        :root {
+            --ag-accent:       #ff6b00;
+            --ag-accent-dim:   rgba(255,107,0,.1);
+            --ag-accent-mid:   rgba(255,107,0,.22);
+            --ag-green:        #22c55e;
+            --ag-green-dim:    rgba(34,197,94,.12);
+            --ag-card-bg:      rgba(255,255,255,.025);
+            --ag-card-border:  rgba(255,255,255,.07);
+            --ag-input-bg:     rgba(255,255,255,.04);
+            --ag-input-border: rgba(255,255,255,.09);
+            --ag-text-1:       #f0f0f5;
+            --ag-text-2:       #a0a4b0;
+            --ag-text-3:       #5a5e6a;
+            --ag-radius:       12px;
+            --ag-radius-sm:    8px;
+            --ag-trans:        .18s ease;
+        }
+
+        .ag-page { padding: 0 1.75rem 2.5rem; max-width: 1400px; }
+
+        /* ── Cabeçalho ── */
+        .ag-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding: 1.5rem 0 1rem; }
+        .ag-header-title { font-size: 1.6rem; font-weight: 800; color: var(--ag-text-1); letter-spacing: -.02em; line-height: 1.1; }
+        .ag-header-sub { font-size: .85rem; color: var(--ag-text-3); margin-top: .25rem; }
+        .ag-header-date { font-size: .78rem; font-weight: 600; color: var(--ag-accent); background: var(--ag-accent-dim); border: 1px solid var(--ag-accent-mid); border-radius: 99px; padding: .3rem .85rem; white-space: nowrap; flex-shrink: 0; align-self: center; }
+
+        /* ── Feedback ── */
+        .ag-feedback { display:flex; align-items:center; gap:.6rem; padding:.85rem 1.1rem; border-radius: var(--ag-radius-sm); font-size:.95rem; font-weight:600; margin: 0 0 1rem; }
+        .ag-feedback svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .ag-feedback-ok  { background: rgba(34,197,94,.12); color: #7ee2a2; border: 1px solid rgba(34,197,94,.25); }
+        .ag-feedback-err { background: rgba(239,68,68,.12); color: #f99; border: 1px solid rgba(239,68,68,.25); }
+
+        /* ══════════════════════════════════════════════════════════════
+           PAINEL "ACONTECENDO AGORA" — check-in / check-out ao vivo
+        ══════════════════════════════════════════════════════════════ */
+        .lv-panel { background: linear-gradient(180deg, rgba(255,107,0,.06), rgba(255,255,255,.02)); border: 1px solid var(--ag-accent-mid); border-radius: 16px; padding: 1.1rem 1.25rem 1.25rem; margin-bottom: 1.25rem; }
+        .lv-head { display:flex; align-items:center; gap:.6rem; margin-bottom: .25rem; }
+        .lv-live-dot { width:10px; height:10px; border-radius:50%; background: var(--ag-accent); box-shadow:0 0 0 0 rgba(255,107,0,.5); animation: lvpulse 1.6s infinite; }
+        @keyframes lvpulse { 0%{box-shadow:0 0 0 0 rgba(255,107,0,.45);} 70%{box-shadow:0 0 0 9px rgba(255,107,0,0);} 100%{box-shadow:0 0 0 0 rgba(255,107,0,0);} }
+        .lv-title { font-size:1.1rem; font-weight:800; color:var(--ag-text-1); margin:0; }
+        .lv-sub { font-size:.86rem; color:var(--ag-text-2); margin:.1rem 0 1rem; }
+
+        .lv-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px,1fr)); gap:.85rem; }
+        .lv-card { background: rgba(0,0,0,.25); border:1px solid var(--ag-card-border); border-radius: var(--ag-radius); padding: 1rem 1.05rem; }
+        .lv-card-top { display:flex; align-items:center; gap:.7rem; margin-bottom:.85rem; }
+        .lv-avatar { width:42px; height:42px; border-radius:50%; background:var(--ag-accent-dim); color:var(--ag-accent); border:1px solid var(--ag-accent-mid); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.95rem; flex-shrink:0; }
+        .lv-who-name { font-size:1.02rem; font-weight:800; color:var(--ag-text-1); line-height:1.2; }
+        .lv-who-meta { font-size:.82rem; color:var(--ag-text-2); margin-top:.1rem; }
+        .lv-clock-row { display:flex; align-items:baseline; gap:.5rem; margin-bottom:.9rem; }
+        .lv-clock { font-size:2.1rem; font-weight:800; color:var(--ag-accent); font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1; }
+        .lv-clock-tag { font-size:.68rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--ag-accent); }
+        .lv-finish-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.85rem 1rem; border-radius:11px; font-size:1rem; font-weight:800; cursor:pointer; border:none; background:var(--ag-green); color:#06230f; box-shadow:0 3px 14px rgba(34,197,94,.25); transition:filter .15s, transform .1s; }
+        .lv-finish-btn svg { width:19px; height:19px; }
+        .lv-finish-btn:hover { filter:brightness(1.07); }
+        .lv-finish-btn:active { transform: translateY(1px); }
+        .lv-time-edit { display:flex; align-items:center; gap:.5rem; margin-top:.7rem; }
+        .lv-time-edit label { font-size:.8rem; color:var(--ag-text-2); white-space:nowrap; }
+        .lv-time-edit input { width:72px; background:var(--ag-input-bg); border:1px solid var(--ag-input-border); border-radius:8px; color:var(--ag-text-1); padding:.5rem .55rem; font-size:.95rem; text-align:center; font-variant-numeric:tabular-nums; }
+        .lv-hint { font-size:.76rem; color:var(--ag-text-3); margin-top:.5rem; text-align:center; }
+
+        /* ── Check-in rápido (o personal inicia o treino do aluno) ── */
+        .lv-checkin { margin-top:1rem; padding-top:1rem; border-top:1px dashed var(--ag-accent-mid); }
+        .lv-checkin-title { font-size:.9rem; font-weight:800; color:var(--ag-text-1); margin:0 0 .65rem; display:flex; align-items:center; gap:.45rem; }
+        .lv-checkin-row { display:grid; grid-template-columns: 1fr 1fr auto; gap:.6rem; align-items:end; }
+        .lv-field { display:flex; flex-direction:column; gap:.3rem; }
+        .lv-field label { font-size:.72rem; font-weight:700; color:var(--ag-text-2); }
+        .lv-field select { background:var(--ag-input-bg); border:1px solid var(--ag-input-border); border-radius:var(--ag-radius-sm); color:var(--ag-text-1); padding:.65rem .7rem; font-size:.9rem; font-family:inherit; }
+        .lv-field select option { background:#1a1a22; color:var(--ag-text-1); }
+        .lv-checkin-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.7rem 1.1rem; border-radius:var(--ag-radius-sm); font-size:.9rem; font-weight:800; cursor:pointer; border:none; background:var(--ag-accent); color:#fff; white-space:nowrap; box-shadow:0 2px 12px rgba(255,107,0,.25); transition:background .15s; }
+        .lv-checkin-btn:hover { background:#e05a00; }
+        .lv-checkin-btn svg { width:17px; height:17px; }
+        /* ── Treino já feito (dia anterior) ── */
+        .lv-past { margin-top:.85rem; }
+        .lv-past summary { display:inline-flex; align-items:center; gap:.45rem; cursor:pointer; list-style:none; font-size:.84rem; font-weight:700; color:var(--ag-text-2); padding:.35rem 0; }
+        .lv-past summary::-webkit-details-marker { display:none; }
+        .lv-past summary svg { width:16px; height:16px; color:var(--ag-accent); }
+        .lv-past summary:hover, .lv-past[open] summary { color:var(--ag-accent); }
+        .lv-past-grid { display:grid; grid-template-columns: 1fr 1fr 150px 110px 110px auto; gap:.6rem; align-items:end; margin-top:.55rem; }
+        .lv-field input { background:var(--ag-input-bg); border:1px solid var(--ag-input-border); border-radius:var(--ag-radius-sm); color:var(--ag-text-1); padding:.6rem .7rem; font-size:.9rem; font-family:inherit; color-scheme:dark; min-width:0; }
+        .ag-done-dia { color:var(--ag-accent); font-weight:700; text-transform:capitalize; }
+        .lv-empty { font-size:.9rem; color:var(--ag-text-2); background:rgba(0,0,0,.2); border:1px dashed var(--ag-card-border); border-radius:var(--ag-radius); padding:1rem 1.1rem; }
+
+        /* ══════════════════════════════════════════════════════════════
+           LAYOUT — DOIS PAINÉIS
+        ══════════════════════════════════════════════════════════════ */
+        .ag-wrap { display:grid; grid-template-columns: 1fr 400px; gap: 1.5rem; }
+        .ag-section-label { display:flex; align-items:center; gap:.5rem; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; color:var(--ag-text-3); margin-bottom:.85rem; }
+        .ag-section-label::after { content:''; flex:1; height:1px; background: var(--ag-card-border); }
+
+        /* ── Cartão de compromisso ── */
+        .ag-card { background:var(--ag-card-bg); border:1px solid var(--ag-card-border); border-radius:var(--ag-radius); padding:1.1rem 1.25rem; margin-bottom:.65rem; transition:border-color var(--ag-trans), background var(--ag-trans); position:relative; overflow:hidden; }
+        .ag-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; }
+        .ag-card:hover { border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.035); }
+        .ag-card[data-status="pendente"]::before   { background:#ff6b00; }
+        .ag-card[data-status="agendado"]::before    { background:#ff6b00; }
+        .ag-card[data-status="confirmado"]::before { background:#3b82f6; }
+        .ag-card[data-status="concluido"]::before  { background:#22c55e; }
+        .ag-card[data-status="cancelado"]::before  { background:#ef4444; }
+        .ag-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; margin-bottom:.65rem; }
+        .ag-card-title { font-size:1.02rem; font-weight:700; color:var(--ag-text-1); line-height:1.3; }
+        .ag-badge { display:inline-flex; align-items:center; gap:.3rem; padding:.25rem .65rem; border-radius:99px; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; flex-shrink:0; }
+        .ag-badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+        .ag-badge-pendente   { background:rgba(255,107,0,.1);  color:#ff9a55; border:1px solid rgba(255,107,0,.2); }
+        .ag-badge-agendado   { background:rgba(255,107,0,.1);  color:#ff9a55; border:1px solid rgba(255,107,0,.2); }
+        .ag-badge-confirmado { background:rgba(59,130,246,.1); color:#7eb3ff; border:1px solid rgba(59,130,246,.2); }
+        .ag-badge-concluido  { background:rgba(34,197,94,.1);  color:#4ade80; border:1px solid rgba(34,197,94,.2); }
+        .ag-badge-cancelado  { background:rgba(239,68,68,.1);  color:#f87171; border:1px solid rgba(239,68,68,.2); }
+        .ag-card-meta { display:flex; align-items:center; gap:.85rem; flex-wrap:wrap; }
+        .ag-meta-item { display:flex; align-items:center; gap:.35rem; font-size:.82rem; color:var(--ag-text-2); }
+        .ag-meta-item svg { width:14px; height:14px; color:var(--ag-text-3); flex-shrink:0; }
+        .ag-card-actions { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.9rem; padding-top:.9rem; border-top:1px solid var(--ag-card-border); }
+        .ag-card-actions form { margin:0; }
+        .ag-action-btn { display:inline-flex; align-items:center; gap:.35rem; padding:.5rem 1rem; border-radius:7px; font-size:.8rem; font-weight:700; cursor:pointer; border:1px solid var(--ag-card-border); background:transparent; color:var(--ag-text-2); transition:background var(--ag-trans), color var(--ag-trans), border-color var(--ag-trans); }
+        .ag-action-btn svg { width:13px; height:13px; }
+        .ag-action-btn:hover { background:rgba(255,255,255,.05); color:var(--ag-text-1); border-color:rgba(255,255,255,.14); }
+        .ag-action-btn-confirm:hover { background:rgba(59,130,246,.1); color:#7eb3ff; border-color:rgba(59,130,246,.25); }
+        .ag-action-btn-done:hover    { background:rgba(34,197,94,.1);  color:#4ade80; border-color:rgba(34,197,94,.25); }
+        .ag-action-btn-cancel:hover  { background:rgba(239,68,68,.1);  color:#f87171; border-color:rgba(239,68,68,.25); }
+
+        /* ── Concluídos hoje (ajustar tempo) ── */
+        .ag-done-card { background:var(--ag-card-bg); border:1px solid var(--ag-card-border); border-radius:var(--ag-radius); padding:.9rem 1.05rem; margin-bottom:.6rem; }
+        .ag-done-top { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+        .ag-done-name { font-size:.95rem; font-weight:700; color:var(--ag-text-1); }
+        .ag-done-meta { font-size:.8rem; color:var(--ag-text-2); margin-top:.1rem; }
+        .ag-done-dur { font-size:.85rem; font-weight:700; color:var(--ag-accent); white-space:nowrap; }
+        .ag-done-edit { display:flex; align-items:center; gap:.5rem; margin-top:.7rem; padding-top:.7rem; border-top:1px dashed var(--ag-card-border); }
+        .ag-done-edit label { font-size:.78rem; color:var(--ag-text-2); white-space:nowrap; }
+        .ag-done-edit input { width:70px; background:var(--ag-input-bg); border:1px solid var(--ag-input-border); border-radius:8px; color:var(--ag-text-1); padding:.45rem .5rem; font-size:.9rem; text-align:center; }
+        .ag-done-edit button { padding:.5rem .85rem; border-radius:8px; font-size:.8rem; font-weight:700; cursor:pointer; border:1px solid var(--ag-card-border); background:transparent; color:var(--ag-text-2); transition:background .15s,color .15s,border-color .15s; }
+        .ag-done-edit button:hover { background:var(--ag-accent-dim); color:var(--ag-accent); border-color:var(--ag-accent-mid); }
+        .ag-done-edit { flex-direction:column; align-items:stretch; }
+        .ag-done-fields { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+        .ag-done-unit { font-size:.8rem; color:var(--ag-text-2); margin-right:.35rem; }
+        .ag-done-edit input.ag-done-hora { width:auto; min-width:96px; color-scheme:dark; }
+        /* Atalhos de tempo: um toque e o check-in/check-out ja sai salvo. */
+        .ag-presets { display:flex; gap:.4rem; flex-wrap:nowrap; margin-top:.55rem; }
+        .ag-presets .ag-preset { flex:1 1 0; min-width:0; padding:.45rem .25rem; white-space:nowrap; border-radius:99px; font-size:.78rem; font-weight:700; cursor:pointer; border:1px solid var(--ag-card-border); background:transparent; color:var(--ag-text-2); transition:background .15s,color .15s,border-color .15s; }
+        .ag-presets .ag-preset:hover, .ag-presets .ag-preset.is-atual { background:var(--ag-accent-dim); color:var(--ag-accent); border-color:var(--ag-accent-mid); }
+        .ag-remove-form { margin:.55rem 0 0; text-align:right; }
+        .ag-remove-btn { background:none; border:0; padding:.25rem 0; font-size:.76rem; font-weight:600; color:var(--ag-text-3); cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+        .ag-remove-btn:hover { color:#f87171; }
+
+        /* ── Estado vazio ── */
+        .ag-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3rem 1.5rem; text-align:center; border:1px dashed var(--ag-card-border); border-radius:var(--ag-radius); }
+        .ag-empty-icon { width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,.03); border:1px solid var(--ag-card-border); display:flex; align-items:center; justify-content:center; margin-bottom:1rem; }
+        .ag-empty-icon svg { width:26px; height:26px; opacity:.25; }
+        .ag-empty h3 { font-size:.98rem; color:var(--ag-text-2); margin-bottom:.35rem; font-weight:600; }
+        .ag-empty p  { font-size:.85rem; color:var(--ag-text-3); line-height:1.6; max-width:280px; }
+
+        /* ── Formulários ── */
+        .ag-form-panel { display:flex; flex-direction:column; gap:1rem; }
+        .ag-form-card { background:var(--ag-card-bg); border:1px solid var(--ag-card-border); border-radius:var(--ag-radius); overflow:hidden; transition:border-color var(--ag-trans); }
+        .ag-form-card:hover { border-color: rgba(255,255,255,.11); }
+        .ag-form-card-header { display:flex; align-items:center; gap:.65rem; padding:1rem 1.25rem; border-bottom:1px solid var(--ag-card-border); background:rgba(255,255,255,.015); }
+        .ag-form-icon { width:32px; height:32px; border-radius:8px; background:var(--ag-accent-dim); display:flex; align-items:center; justify-content:center; color:var(--ag-accent); flex-shrink:0; }
+        .ag-form-icon svg { width:16px; height:16px; }
+        .ag-form-card-header h3 { font-size:.95rem; font-weight:700; color:var(--ag-text-1); margin:0; }
+        .ag-form-card-header p { font-size:.74rem; color:var(--ag-text-3); margin:.1rem 0 0; }
+        .ag-form-body { padding:1.15rem 1.25rem 1.25rem; }
+        .ag-field { display:flex; flex-direction:column; gap:.3rem; margin-bottom:.8rem; }
+        .ag-field:last-of-type { margin-bottom:0; }
+        .ag-field label { font-size:.74rem; font-weight:600; color:var(--ag-text-2); }
+        .ag-field input, .ag-field select, .ag-field textarea { background:var(--ag-input-bg); border:1px solid var(--ag-input-border); border-radius:var(--ag-radius-sm); color:var(--ag-text-1); padding:.7rem .85rem; font-size:.9rem; font-family:inherit; transition:border-color var(--ag-trans), box-shadow var(--ag-trans); width:100%; }
+        .ag-field input:focus, .ag-field select:focus, .ag-field textarea:focus { outline:none; border-color:var(--ag-accent-mid); box-shadow:0 0 0 3px rgba(255,107,0,.08); }
+        .ag-field select option { background:#1a1a22; color:var(--ag-text-1); }
+        .ag-field textarea { resize:vertical; min-height:70px; line-height:1.5; }
+        .ag-form-row { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; }
+        .ag-submit-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.8rem 1.5rem; border-radius:var(--ag-radius-sm); font-size:.92rem; font-weight:800; cursor:pointer; border:none; margin-top:1rem; background:var(--ag-accent); color:#fff; box-shadow:0 2px 12px rgba(255,107,0,.25); transition:background var(--ag-trans), transform var(--ag-trans); }
+        .ag-submit-btn svg { width:16px; height:16px; }
+        .ag-submit-btn:hover { background:#e05a00; transform:translateY(-1px); }
+        .ag-submit-btn:active { transform:translateY(0); }
+        .ag-submit-btn-secondary { background:transparent; color:var(--ag-text-2); border:1px solid var(--ag-card-border); box-shadow:none; }
+        .ag-submit-btn-secondary:hover { background:rgba(255,255,255,.04); color:var(--ag-text-1); transform:none; }
+
+        @media (max-width: 1024px) {
+            .ag-wrap { grid-template-columns: 1fr; }
+            .lv-past-grid { grid-template-columns: 1fr 1fr 1fr; }
+        }
+        @media (max-width: 640px) {
+            .ag-page { padding: 0 1rem 2.5rem; }
+            .ag-form-row { grid-template-columns: 1fr; }
+            .lv-checkin-row { grid-template-columns: 1fr; }
+            .lv-past-grid { grid-template-columns: 1fr 1fr; }
+            .lv-past-grid .lv-field:nth-child(-n+2), .lv-past-grid .lv-checkin-btn { grid-column: 1 / -1; }
+            .lv-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-agenda">
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main" style="padding:0; overflow-y:auto;">
+            <div class="ag-page">
+
+                <!-- ── Cabeçalho ── -->
+                <div class="ag-header">
+                    <div>
+                        <h1 class="ag-header-title">Agenda</h1>
+                        {% set total_agenda = total_compromissos|default(compromissos|length, true) %}
+                        <p class="ag-header-sub">
+                            {{ total_agenda }} {{ 'compromisso agendado' if total_agenda == 1 else 'compromissos agendados' }}
+                        </p>
+                    </div>
+                    <span class="ag-header-date">{{ data_referencia|default('', true) }}</span>
+                </div>
+
+                <!-- ── Feedback ── -->
+                {% if sucesso %}
+                <div class="ag-feedback ag-feedback-ok">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                    {{ sucesso }}
+                </div>
+                {% endif %}
+                {% if erro %}
+                <div class="ag-feedback ag-feedback-err">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                    {{ erro }}
+                </div>
+                {% endif %}
+
+                <!-- ════════════════════════════════════════════════════
+                     ACONTECENDO AGORA — check-in / check-out ao vivo
+                ════════════════════════════════════════════════════ -->
+                <section class="lv-panel" aria-label="Treinos acontecendo agora">
+                    <div class="lv-head">
+                        <span class="lv-live-dot"></span>
+                        <h2 class="lv-title">Acontecendo agora</h2>
+                    </div>
+                    <p class="lv-sub">Treinos em andamento. Toque em <b>Finalizar</b> quando o aluno terminar — você pode ajustar o tempo antes de fechar.</p>
+
+                    {% if treinos_ao_vivo %}
+                    <div class="lv-grid">
+                        {% for sessao in treinos_ao_vivo %}
+                        <article class="lv-card">
+                            <div class="lv-card-top">
+                                <span class="lv-avatar">{{ sessao.aluno_iniciais }}</span>
+                                <div>
+                                    <div class="lv-who-name">{{ sessao.aluno_nome }}</div>
+                                    <div class="lv-who-meta">{{ sessao.treino_nome }} · começou {{ sessao.iniciado_hora }}</div>
+                                </div>
+                            </div>
+
+                            <div class="lv-clock-row">
+                                <span class="lv-clock" data-elapsed="{{ sessao.elapsed }}">00:00</span>
+                                <span class="lv-clock-tag">em andamento</span>
+                            </div>
+
+                            <form action="{{ finalizar_treino_url_base|default('/agenda/treino', true) }}/{{ sessao.id }}/finalizar" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="lv-finish-btn" type="submit">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                                    Finalizar (check-out)
+                                </button>
+                                <div class="lv-time-edit">
+                                    <label for="min-{{ sessao.id }}">Tempo final:</label>
+                                    <input id="min-{{ sessao.id }}" name="minutos" type="number" min="0" max="600" inputmode="numeric" placeholder="auto">
+                                    <span style="font-size:.8rem;color:var(--ag-text-2);">min</span>
+                                </div>
+                                {# Atalhos: um toque fecha o check-out com o tempo escolhido. #}
+                                <div class="ag-presets" aria-label="Finalizar com tempo pronto">
+                                    {% for m in [30, 45, 60, 90] %}
+                                    <button class="ag-preset" type="submit" name="minutos" value="{{ m }}" onclick="var c=document.getElementById('min-{{ sessao.id }}'); if(c) c.disabled=true;">{{ m }} min</button>
+                                    {% endfor %}
+                                </div>
+                            </form>
+                            <p class="lv-hint">Deixe o tempo em branco para usar o cronômetro, ou toque num atalho.</p>
+                            <form class="ag-remove-form" action="{{ ajustar_treino_url_base|default('/agenda/treino', true) }}/{{ sessao.id }}/remover" method="post" onsubmit="return confirm('Cancelar este check-in? O treino em andamento sera apagado.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="ag-remove-btn" type="submit">Cancelar check-in (feito por engano)</button>
+                            </form>
+                        </article>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="lv-empty">Nenhum treino em andamento agora. Quando um aluno iniciar o treino — ou quando você fizer o check-in abaixo — ele aparece aqui.</div>
+                    {% endif %}
+
+                    <!-- Check-in feito pelo personal -->
+                    <div class="lv-checkin">
+                        <h3 class="lv-checkin-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;color:var(--ag-accent);"><path d="M12 2v6m0 0l3-3m-3 3L9 5"/><rect x="3" y="8" width="18" height="13" rx="2"/></svg>
+                            Fazer check-in de um aluno
+                        </h3>
+                        <form action="{{ checkin_treino_url|default('/agenda/treino/iniciar', true) }}" method="post" id="lv-checkin-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="lv-checkin-row">
+                                <div class="lv-field">
+                                    <label for="lv-aluno">Aluno</label>
+                                    <select id="lv-aluno" name="aluno_id" required>
+                                        <option value="">Selecione o aluno</option>
+                                        {% for aluno in alunos_com_treinos %}
+                                        <option value="{{ aluno.id }}">{{ aluno.nome }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="lv-field">
+                                    <label for="lv-treino">Treino</label>
+                                    <select id="lv-treino" name="treino_id" required disabled>
+                                        <option value="">Escolha o aluno primeiro</option>
+                                    </select>
+                                </div>
+                                <button class="lv-checkin-btn" type="submit">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 3l14 9-14 9V3z"/></svg>
+                                    Iniciar treino
+                                </button>
+                            </div>
+                        </form>
+
+                        {# Treino que o aluno JA fez (hoje mais cedo ou em dia anterior):
+                           entra direto como concluido, no dia e hora informados. #}
+                        <details class="lv-past" id="lv-past">
+                            <summary>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                                Registrar treino já feito (outro dia)
+                            </summary>
+                            <form action="{{ registrar_treino_feito_url|default('/agenda/treino/registrar', true) }}" method="post" id="lv-past-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="lv-past-grid">
+                                    <div class="lv-field">
+                                        <label for="lv-past-aluno">Aluno</label>
+                                        <select id="lv-past-aluno" name="aluno_id" required data-treino-target="lv-past-treino">
+                                            <option value="">Selecione o aluno</option>
+                                            {% for aluno in alunos_com_treinos %}
+                                            <option value="{{ aluno.id }}">{{ aluno.nome }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="lv-field">
+                                        <label for="lv-past-treino">Treino</label>
+                                        <select id="lv-past-treino" name="treino_id" required disabled>
+                                            <option value="">Escolha o aluno primeiro</option>
+                                        </select>
+                                    </div>
+                                    <div class="lv-field">
+                                        <label for="lv-past-data">Dia do treino</label>
+                                        <input id="lv-past-data" name="data" type="date" required value="{{ ontem_iso }}" max="{{ hoje_iso }}" min="{{ checkin_data_minima }}">
+                                    </div>
+                                    <div class="lv-field">
+                                        <label for="lv-past-hora">Terminou às</label>
+                                        <input id="lv-past-hora" name="hora" type="time" required>
+                                    </div>
+                                    <div class="lv-field">
+                                        <label for="lv-past-min">Tempo (min)</label>
+                                        <input id="lv-past-min" name="minutos" type="number" min="0" max="600" inputmode="numeric" placeholder="opcional">
+                                    </div>
+                                    <button class="lv-checkin-btn" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+                                        Registrar check-in
+                                    </button>
+                                </div>
+                            </form>
+                        </details>
+                    </div>
+                </section>
+
+                <!-- ── Layout de dois painéis ── -->
+                <div class="ag-wrap">
+
+                    <!-- ════ PAINEL ESQUERDO ════ -->
+                    <div class="ag-list-panel">
+
+                        <!-- Check-ins de hoje — ajustar dia, hora e tempo -->
+                        {% if concluidos_hoje %}
+                        <div class="ag-section-label">Check-ins de hoje</div>
+                        {% for item in concluidos_hoje %}
+                        <article class="ag-done-card">
+                            <div class="ag-done-top">
+                                <div>
+                                    <div class="ag-done-name">{{ item.aluno_nome }}</div>
+                                    <div class="ag-done-meta">{{ item.treino_nome }} · {% if item.dia_label and not item.e_hoje %}<b class="ag-done-dia">{{ item.dia_label }}</b> {% endif %}{{ item.hora }} · {{ item.origem }}</div>
+                                </div>
+                                <span class="ag-done-dur">{{ item.duracao_label }}</span>
+                            </div>
+                            <form class="ag-done-edit" action="{{ ajustar_treino_url_base|default('/agenda/treino', true) }}/{{ item.id }}/ajustar" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="ag-done-fields">
+                                    <label for="aj-{{ item.id }}">Tempo</label>
+                                    <input id="aj-{{ item.id }}" name="minutos" type="number" min="0" max="600" inputmode="numeric" value="{{ item.duracao_minutos }}">
+                                    <span class="ag-done-unit">min</span>
+                                    <label for="dt-{{ item.id }}">Dia</label>
+                                    <input id="dt-{{ item.id }}" class="ag-done-hora" name="data" type="date" value="{{ item.data }}" max="{{ hoje_iso }}" min="{{ checkin_data_minima }}">
+                                    <label for="hr-{{ item.id }}">Terminou às</label>
+                                    <input id="hr-{{ item.id }}" class="ag-done-hora" name="hora" type="time" value="{{ item.hora }}">
+                                    <button type="submit">Salvar</button>
+                                </div>
+                                {# Atalho: preenche o tempo e ja salva (mantem a hora digitada acima). #}
+                                <div class="ag-presets">
+                                    {% for m in [30, 45, 60, 90] %}
+                                    <button class="ag-preset{% if item.duracao_minutos == m %} is-atual{% endif %}" type="submit" name="minutos" value="{{ m }}" onclick="var c=document.getElementById('aj-{{ item.id }}'); if(c) c.disabled=true;">{{ m }} min</button>
+                                    {% endfor %}
+                                </div>
+                            </form>
+                            <form class="ag-remove-form" action="{{ ajustar_treino_url_base|default('/agenda/treino', true) }}/{{ item.id }}/remover" method="post" onsubmit="return confirm('Remover este check-in? Ele sai do historico do aluno.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="ag-remove-btn" type="submit">Remover check-in</button>
+                            </form>
+                        </article>
+                        {% endfor %}
+                        {% endif %}
+
+                        <div class="ag-section-label">Compromissos</div>
+
+                        {% for compromisso in compromissos %}
+                        {% set status_cls = compromisso.status_classe|default('pendente', true) %}
+                        <article class="ag-card" data-status="{{ status_cls }}">
+                            <div class="ag-card-top">
+                                <h2 class="ag-card-title">{{ compromisso.titulo }}</h2>
+                                <span class="ag-badge ag-badge-{{ status_cls }}">{{ compromisso.status }}</span>
+                            </div>
+                            <div class="ag-card-meta">
+                                {% if compromisso.data or compromisso.hora %}
+                                <span class="ag-meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                                    {{ compromisso.data }}{% if compromisso.hora %} · {{ compromisso.hora }}{% endif %}
+                                </span>
+                                {% endif %}
+                                {% if compromisso.aluno_nome %}
+                                <span class="ag-meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    {{ compromisso.aluno_nome }}
+                                </span>
+                                {% endif %}
+                                {% if compromisso.tipo %}
+                                <span class="ag-meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                                    {{ compromisso.tipo }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="ag-card-actions">
+                                <form action="{{ confirmar_url_base|default('/agenda/confirmar', true) }}/{{ compromisso.id }}" method="post">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="ag-action-btn ag-action-btn-confirm" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                                        Confirmar
+                                    </button>
+                                </form>
+                                <form action="{{ concluir_url_base|default('/agenda/concluir', true) }}/{{ compromisso.id }}" method="post">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="ag-action-btn ag-action-btn-done" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                                        Concluir
+                                    </button>
+                                </form>
+                                <form action="{{ cancelar_url_base|default('/agenda/cancelar', true) }}/{{ compromisso.id }}" method="post">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="ag-action-btn ag-action-btn-cancel" type="submit" onclick="return confirm('Cancelar este compromisso?')">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                                        Cancelar
+                                    </button>
+                                </form>
+                            </div>
+                        </article>
+                        {% else %}
+                        <div class="ag-empty">
+                            <div class="ag-empty-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            </div>
+                            <h3>Sem compromissos</h3>
+                            <p>Nenhuma aula agendada para esta data. Use os formulários ao lado para liberar um horário ou agendar com um aluno.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- ════ PAINEL DIREITO — FORMULÁRIOS ════ -->
+                    <div class="ag-form-panel" id="nova-aula">
+
+                        <!-- Lembretes por WhatsApp -->
+                        <div class="ag-form-card">
+                            <div class="ag-form-card-header">
+                                <div class="ag-form-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+                                </div>
+                                <div style="flex:1;">
+                                    <h3>Lembretes de aula</h3>
+                                    <p>Avise os alunos com aula hoje</p>
+                                </div>
+                                {% if lembretes_whatsapp_url %}<a class="lw-all" href="{{ lembretes_whatsapp_url }}" style="font-size:.8rem;color:var(--ag-accent);text-decoration:none;font-weight:600;">Ver todos →</a>{% endif %}
+                            </div>
+                            <div class="ag-form-body" id="lw-list" style="padding-top:.9rem;"><div style="color:var(--ag-text-2);font-size:.9rem;">Carregando lembretes…</div></div>
+                        </div>
+
+                        <!-- Agendar com aluno -->
+                        <div class="ag-form-card">
+                            <div class="ag-form-card-header">
+                                <div class="ag-form-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/><path d="M16 11h6M19 8v6"/></svg>
+                                </div>
+                                <div>
+                                    <h3>Agendar com aluno</h3>
+                                    <p>Marque uma aula para um aluno</p>
+                                </div>
+                            </div>
+                            <div class="ag-form-body">
+                                <form action="{{ criar_aula_url|default('/agenda', true) }}" method="post">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="tipo_registro" value="agendamento">
+                                    <div class="ag-field">
+                                        <label for="titulo_agendamento">Título da aula</label>
+                                        <input id="titulo_agendamento" name="titulo" type="text" placeholder="Ex: Treino personalizado" required>
+                                    </div>
+                                    <div class="ag-field">
+                                        <label for="aluno_id">Aluno</label>
+                                        <select id="aluno_id" name="aluno_id" required>
+                                            <option value="">Selecione um aluno</option>
+                                            {% for aluno in alunos %}
+                                            <option value="{{ aluno.id }}">{{ aluno.nome }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="ag-form-row">
+                                        <div class="ag-field">
+                                            <label for="inicio_agendamento">Início</label>
+                                            <input id="inicio_agendamento" name="inicio" type="datetime-local" required>
+                                        </div>
+                                        <div class="ag-field">
+                                            <label for="termino_hora_agendamento">Término</label>
+                                            <input id="termino_hora_agendamento" name="termino_hora" type="time" required>
+                                        </div>
+                                    </div>
+                                    <div class="ag-field">
+                                        <label for="observacoes_agendamento">Observações (opcional)</label>
+                                        <textarea id="observacoes_agendamento" name="observacoes" rows="2" placeholder="Algo que o aluno precise saber..."></textarea>
+                                    </div>
+                                    <button class="ag-submit-btn" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>
+                                        Agendar aula
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Liberar horário -->
+                        <div class="ag-form-card">
+                            <div class="ag-form-card-header">
+                                <div class="ag-form-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                                </div>
+                                <div>
+                                    <h3>Liberar horário livre</h3>
+                                    <p>O aluno escolhe e marca sozinho</p>
+                                </div>
+                            </div>
+                            <div class="ag-form-body">
+                                <form action="{{ criar_aula_url|default('/agenda', true) }}" method="post">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="tipo_registro" value="disponibilidade">
+                                    <div class="ag-field">
+                                        <label for="titulo_disponibilidade">Título (opcional)</label>
+                                        <input id="titulo_disponibilidade" name="titulo" type="text" placeholder="Ex: Horário livre para aula">
+                                    </div>
+                                    <div class="ag-form-row">
+                                        <div class="ag-field">
+                                            <label for="inicio_disponibilidade">Início</label>
+                                            <input id="inicio_disponibilidade" name="inicio" type="datetime-local" required>
+                                        </div>
+                                        <div class="ag-field">
+                                            <label for="termino_hora_disponibilidade">Término</label>
+                                            <input id="termino_hora_disponibilidade" name="termino_hora" type="time" required>
+                                        </div>
+                                    </div>
+                                    <div class="ag-field">
+                                        <label for="observacoes_disponibilidade">Observações (opcional)</label>
+                                        <textarea id="observacoes_disponibilidade" name="observacoes" rows="2" placeholder="Informações para o aluno sobre esse horário..."></textarea>
+                                    </div>
+                                    <button class="ag-submit-btn ag-submit-btn-secondary" type="submit">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+                                        Publicar horário
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Dados dos treinos por aluno para o dropdown dependente do check-in -->
+    <script id="lv-alunos-treinos" type="application/json">{{ alunos_com_treinos|tojson }}</script>
+
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        /* ── Cronômetros ao vivo: contam a partir do tempo já decorrido ── */
+        (function () {
+            function fmt(total) {
+                total = Math.max(0, Math.floor(total));
+                var h = Math.floor(total / 3600);
+                var m = Math.floor((total % 3600) / 60);
+                var s = total % 60;
+                function p(n) { return (n < 10 ? '0' : '') + n; }
+                return h > 0 ? (h + ':' + p(m) + ':' + p(s)) : (p(m) + ':' + p(s));
+            }
+            var clocks = [].slice.call(document.querySelectorAll('.lv-clock'));
+            if (!clocks.length) return;
+            var base = clocks.map(function (el) {
+                return { el: el, start: parseInt(el.getAttribute('data-elapsed') || '0', 10) || 0 };
+            });
+            var t0 = Date.now();
+            function tick() {
+                var extra = Math.floor((Date.now() - t0) / 1000);
+                base.forEach(function (c) { c.el.textContent = fmt(c.start + extra); });
+            }
+            tick();
+            setInterval(tick, 1000);
+        })();
+
+        /* ── Check-in: treino depende do aluno escolhido (ao vivo e treino já feito) ── */
+        (function () {
+            var dataEl = document.getElementById('lv-alunos-treinos');
+            if (!dataEl) return;
+            var alunos = [];
+            try { alunos = JSON.parse(dataEl.textContent || '[]'); } catch (e) { alunos = []; }
+            var porId = {};
+            alunos.forEach(function (a) { porId[String(a.id)] = a.treinos || []; });
+            [['lv-aluno', 'lv-treino'], ['lv-past-aluno', 'lv-past-treino']].forEach(function (par) {
+                ligar(document.getElementById(par[0]), document.getElementById(par[1]));
+            });
+            // Hora padrão do "treino já feito": agora (o personal só troca se precisar).
+            var horaPast = document.getElementById('lv-past-hora');
+            if (horaPast && !horaPast.value) {
+                var d = new Date();
+                horaPast.value = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+            }
+            function ligar(alunoSel, treinoSel) {
+            if (!alunoSel || !treinoSel) return;
+            alunoSel.addEventListener('change', function () {
+                var treinos = porId[String(alunoSel.value)] || [];
+                if (!alunoSel.value) {
+                    treinoSel.innerHTML = '<option value="">Escolha o aluno primeiro</option>';
+                    treinoSel.disabled = true;
+                    return;
+                }
+                if (!treinos.length) {
+                    treinoSel.innerHTML = '<option value="">Este aluno não tem treino cadastrado</option>';
+                    treinoSel.disabled = true;
+                    return;
+                }
+                treinoSel.innerHTML = '<option value="">Selecione o treino</option>' + treinos.map(function (t) {
+                    var nome = String(t.nome == null ? '' : t.nome).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; });
+                    return '<option value="' + t.id + '">' + nome + '</option>';
+                }).join('');
+                treinoSel.disabled = false;
+            });
+            }
+        })();
+
+        /* ── Lembretes por WhatsApp ── */
+        (function () {
+            var url = "{{ lembretes_json_url }}";
+            var list = document.getElementById('lw-list');
+            if (!list || !url) return;
+            function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+            fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    var itens = (d && d.itens) || [];
+                    if (!itens.length) { list.innerHTML = '<div style="color:var(--ag-text-2);font-size:.9rem;">Nenhuma aula para lembrar agora.</div>'; return; }
+                    list.innerHTML = itens.map(function (a) {
+                        var right = a.link
+                            ? '<a href="' + a.link + '" target="_blank" rel="noopener" style="flex-shrink:0;background:#25D366;color:#04220f;text-decoration:none;font-weight:700;font-size:.82rem;padding:.55rem .9rem;border-radius:9px;white-space:nowrap;">Enviar</a>'
+                            : '<span style="flex-shrink:0;color:var(--ag-text-3);font-size:.82rem;font-style:italic;">sem WhatsApp</span>';
+                        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--ag-card-border);"><div style="min-width:0;"><div style="font-weight:600;color:var(--ag-text-1);font-size:.9rem;">' + esc(a.nome) + '</div><div style="color:var(--ag-text-2);font-size:.82rem;margin-top:.1rem;">' + esc(a.meta) + '</div></div>' + right + '</div>';
+                    }).join('');
+                })
+                .catch(function () { list.innerHTML = '<div style="color:var(--ag-text-2);font-size:.9rem;">Não foi possível carregar os lembretes agora.</div>'; });
+        })();
+
+        /* ── Some com os avisos ── */
+        document.querySelectorAll('.ag-feedback').forEach(function (el) {
+            setTimeout(function () {
+                el.style.transition = 'opacity .5s';
+                el.style.opacity = '0';
+                setTimeout(function () { el.style.display = 'none'; }, 500);
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

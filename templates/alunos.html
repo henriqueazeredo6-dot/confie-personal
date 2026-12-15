@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CONFIE - Alunos</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --al-accent:      #ff6b00;
+            --al-accent-dim:  rgba(255,107,0,.1);
+            --al-accent-mid:  rgba(255,107,0,.22);
+            --al-card-bg:     rgba(255,255,255,.025);
+            --al-card-border: rgba(255,255,255,.07);
+            --al-input-bg:    rgba(255,255,255,.04);
+            --al-input-bdr:   rgba(255,255,255,.09);
+            --al-text-1: #f0f0f5;
+            --al-text-2: #a0a4b0;
+            --al-text-3: #5a5e6a;
+            --al-radius:    12px;
+            --al-radius-sm: 8px;
+            --al-trans:     .18s ease;
+        }
+
+        /* ── Cabeçalho ── */
+        .al-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1.5rem 1.75rem 1.25rem;
+            border-bottom: 1px solid var(--al-card-border);
+        }
+        .al-header-left h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--al-text-1);
+            letter-spacing: -.02em;
+        }
+        .al-header-left p {
+            font-size: .8rem;
+            color: var(--al-text-3);
+            margin-top: .2rem;
+        }
+        .al-add-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            padding: .6rem 1.25rem;
+            border-radius: var(--al-radius-sm);
+            background: var(--al-accent);
+            color: #fff;
+            font-size: .83rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 2px 12px rgba(255,107,0,.25);
+            transition: background var(--al-trans), transform var(--al-trans);
+            white-space: nowrap;
+        }
+        .al-add-btn svg { width: 15px; height: 15px; }
+        .al-add-btn:hover { background: #e05a00; transform: translateY(-1px); }
+
+        /* ── Feedback ── */
+        .al-feedback {
+            display: flex; align-items: center; gap: .6rem;
+            padding: .7rem 1rem; border-radius: var(--al-radius-sm);
+            font-size: .82rem; font-weight: 500;
+            margin: .75rem 1.75rem 0;
+        }
+        .al-feedback svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .al-feedback-ok  { background: rgba(34,197,94,.1);  color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+        .al-feedback-err { background: rgba(239,68,68,.1);  color: #f87171; border: 1px solid rgba(239,68,68,.2); }
+
+        /* ── Barra de busca ── */
+        .al-toolbar {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: 1rem 1.75rem;
+            flex-wrap: wrap;
+        }
+        .al-search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 200px;
+        }
+        .al-search-wrap svg {
+            position: absolute; left: .85rem; top: 50%;
+            transform: translateY(-50%);
+            width: 15px; height: 15px;
+            color: var(--al-text-3); pointer-events: none;
+        }
+        .al-search-wrap input {
+            width: 100%;
+            background: var(--al-input-bg);
+            border: 1px solid var(--al-input-bdr);
+            border-radius: var(--al-radius-sm);
+            color: var(--al-text-1);
+            padding: .62rem .85rem .62rem 2.4rem;
+            font-size: .84rem;
+            transition: border-color var(--al-trans), box-shadow var(--al-trans);
+        }
+        .al-search-wrap input::placeholder { color: var(--al-text-3); }
+        .al-search-wrap input:focus {
+            outline: none;
+            border-color: var(--al-accent-mid);
+            box-shadow: 0 0 0 3px rgba(255,107,0,.07);
+        }
+        .al-filter-select {
+            background: var(--al-input-bg);
+            border: 1px solid var(--al-input-bdr);
+            border-radius: var(--al-radius-sm);
+            color: var(--al-text-2);
+            padding: .62rem .85rem;
+            font-size: .83rem;
+            cursor: pointer;
+            transition: border-color var(--al-trans);
+        }
+        .al-filter-select:focus { outline: none; border-color: var(--al-accent-mid); }
+        .al-filter-select option { background: #1a1a22; color: var(--al-text-1); }
+        .al-filter-btn {
+            display: inline-flex; align-items: center; gap: .4rem;
+            padding: .62rem 1.1rem;
+            border-radius: var(--al-radius-sm);
+            background: transparent;
+            border: 1px solid var(--al-card-border);
+            color: var(--al-text-2);
+            font-size: .82rem; font-weight: 600;
+            cursor: pointer;
+            transition: background var(--al-trans), color var(--al-trans);
+        }
+        .al-filter-btn:hover { background: rgba(255,255,255,.05); color: var(--al-text-1); }
+
+        /* ── Grid de alunos ── */
+        .al-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: .85rem;
+            padding: 0 1.75rem 2rem;
+        }
+
+        /* ── Card do aluno ── */
+        .al-card {
+            background: var(--al-card-bg);
+            border: 1px solid var(--al-card-border);
+            border-radius: var(--al-radius);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            transition: border-color var(--al-trans), background var(--al-trans), transform var(--al-trans);
+            position: relative;
+        }
+        .al-card:hover {
+            border-color: rgba(255,255,255,.13);
+            background: rgba(255,255,255,.04);
+            transform: translateY(-2px);
+        }
+
+        .al-card-top {
+            display: flex;
+            align-items: center;
+            gap: .9rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Avatar colorido por inicial */
+        .al-avatar {
+            width: 46px; height: 46px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: .95rem; font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+            letter-spacing: 0;
+        }
+
+        .al-card-name {
+            font-size: .95rem;
+            font-weight: 700;
+            color: var(--al-text-1);
+            line-height: 1.2;
+            padding-right: 4.25rem; /* espaco reservado para o selo de status */
+        }
+        .al-card-email {
+            font-size: .75rem;
+            color: var(--al-text-3);
+            margin-top: .15rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 180px;
+        }
+
+        /* Status badge */
+        .al-status {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            padding: .2rem .6rem;
+            border-radius: 99px;
+            font-size: .65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+        .al-status-ativo   { background: rgba(34,197,94,.1);  color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+        .al-status-online  { background: rgba(59,130,246,.12); color: #60a5fa; border: 1px solid rgba(59,130,246,.25); }
+        .al-status-inativo { background: rgba(239,68,68,.08); color: #f87171; border: 1px solid rgba(239,68,68,.15); }
+
+        .al-card-actions > form { flex: 1.6 !important; }
+        .al-card-actions .al-action-del { flex: 0 0 auto !important; }
+        .al-status-select {
+            width: 100%;
+            cursor: pointer;
+            text-align: center;
+            appearance: none; -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right .35rem center;
+            padding-left: .3rem;
+            padding-right: 1.1rem;
+        }
+        .al-status-select-ativo  { color: #4ade80; border-color: rgba(34,197,94,.25); }
+        .al-status-select-online { color: #60a5fa; border-color: rgba(59,130,246,.3); }
+        .al-status-select-inativo{ color: #fb923c; border-color: rgba(251,146,60,.25); }
+        .al-status-select option { color: #111; }
+
+        /* Arquivos do aluno */
+        .al-action-files { color: #60a5fa; border-color: rgba(59,130,246,.25); }
+        .al-action-files:hover { background: rgba(59,130,246,.1) !important; color: #60a5fa !important; }
+        .al-action-login { color: #c4b5fd; border-color: rgba(139,92,246,.3); }
+        .al-action-login:hover { background: rgba(139,92,246,.12) !important; color: #c4b5fd !important; }
+        /* Enviar login por WhatsApp (mesmo verde dos lembretes de aula da Agenda) */
+        .al-action-wa { color: #25D366; border-color: rgba(37,211,102,.3); }
+        .al-action-wa:hover { background: rgba(37,211,102,.12) !important; color: #25D366 !important; }
+        .al-wa-senha {
+            width: 100%;
+            background: var(--al-input-bg);
+            border: 1px solid var(--al-input-bdr);
+            border-radius: var(--al-radius-sm);
+            color: var(--al-text-1);
+            padding: .5rem .7rem;
+            font-size: .78rem; font-family: inherit;
+            transition: border-color var(--al-trans), box-shadow var(--al-trans);
+        }
+        .al-wa-senha::placeholder { color: var(--al-text-3); }
+        .al-wa-senha:focus {
+            outline: none;
+            border-color: rgba(37,211,102,.45);
+            box-shadow: 0 0 0 3px rgba(37,211,102,.08);
+        }
+
+        /* Painel do resultado do envio de login por WhatsApp */
+        .al-wa-panel {
+            margin: 1rem 1.75rem 0;
+            padding: 1rem 1.15rem;
+            border-radius: var(--al-radius);
+            background: rgba(37,211,102,.07);
+            border: 1px solid rgba(37,211,102,.28);
+        }
+        .al-wa-panel.is-error {
+            background: rgba(239,68,68,.07);
+            border-color: rgba(239,68,68,.28);
+        }
+        .al-wa-title { font-size: .92rem; font-weight: 800; color: var(--al-text-1); }
+        .al-wa-sub { font-size: .78rem; color: var(--al-text-2); margin-top: .25rem; line-height: 1.5; }
+        .al-wa-msg {
+            margin-top: .7rem; padding: .7rem .8rem;
+            border-radius: var(--al-radius-sm);
+            background: rgba(0,0,0,.25);
+            border: 1px solid var(--al-card-border);
+            color: var(--al-text-2);
+            font-size: .76rem; line-height: 1.55;
+            white-space: pre-wrap; word-break: break-word;
+        }
+        .al-wa-btn {
+            display: inline-flex; align-items: center; gap: .45rem;
+            margin-top: .8rem; padding: .6rem 1.1rem;
+            border-radius: var(--al-radius-sm);
+            background: #25D366; color: #04220f;
+            font-size: .82rem; font-weight: 800; text-decoration: none;
+            white-space: nowrap;
+        }
+        .al-wa-btn:hover { filter: brightness(1.05); }
+        @media (max-width: 640px) {
+            .al-wa-panel { margin: 1rem 1rem 0; }
+        }
+        .al-file-list { display: flex; flex-direction: column; gap: .4rem; }
+        .al-file-row {
+            display: flex; align-items: center; gap: .6rem;
+            padding: .6rem .7rem; border-radius: var(--al-radius-sm);
+            background: var(--al-input-bg); border: 1px solid var(--al-card-border);
+            color: var(--al-text-1); text-decoration: none; font-size: .82rem;
+            transition: background var(--al-trans);
+        }
+        .al-file-row:hover { background: rgba(255,255,255,.06); }
+        .al-file-row svg { width: 18px; height: 18px; color: var(--al-text-3); flex-shrink: 0; }
+        .al-file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .al-file-date { font-size: .7rem; color: var(--al-text-3); flex-shrink: 0; }
+        .al-file-empty { color: var(--al-text-2); font-size: .85rem; line-height: 1.5; }
+        .al-file-manage { display: inline-block; margin-top: 1rem; color: var(--al-accent); font-weight: 600; font-size: .82rem; text-decoration: none; }
+        .al-file-prev { cursor: pointer; }
+        .al-file-ext { font-size: .7rem; color: var(--al-text-2); border: 1px solid var(--al-card-border); border-radius: 6px; padding: .15rem .5rem; text-decoration: none; flex-shrink: 0; }
+        .al-file-ext:hover { background: rgba(255,255,255,.08); color: var(--al-text-1); }
+        .al-preview-overlay { position: fixed; inset: 0; z-index: 400; display: none; background: rgba(0,0,0,.82); }
+        .al-preview-overlay.open { display: flex; flex-direction: column; }
+        .al-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; background: #13131a; border-bottom: 1px solid var(--al-card-border); }
+        .al-preview-bar strong { color: var(--al-text-1); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .al-preview-actions { display: flex; gap: .5rem; flex-shrink: 0; }
+        .al-preview-actions a, .al-preview-actions button { color: var(--al-text-1); background: rgba(255,255,255,.08); border: none; border-radius: 6px; padding: .4rem .75rem; font-size: .8rem; cursor: pointer; text-decoration: none; }
+        .al-preview-actions a:hover, .al-preview-actions button:hover { background: rgba(255,255,255,.16); }
+        #al-preview-frame { flex: 1; width: 100%; border: none; background: #000; }
+
+        /* Detalhes */
+        .al-card-details {
+            display: flex;
+            flex-direction: column;
+            gap: .4rem;
+            padding: .85rem 0;
+            border-top: 1px solid var(--al-card-border);
+            border-bottom: 1px solid var(--al-card-border);
+            margin-bottom: .9rem;
+        }
+        .al-detail-row {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            font-size: .78rem;
+            color: var(--al-text-2);
+        }
+        .al-detail-row svg { width: 13px; height: 13px; color: var(--al-text-3); flex-shrink: 0; }
+        .al-detail-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Ações */
+        .al-card-actions {
+            display: flex;
+            gap: .45rem;
+            align-items: center;
+        }
+        .al-action {
+            flex: 1;
+            display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+            padding: .45rem .6rem;
+            border-radius: 6px;
+            font-size: .72rem; font-weight: 700;
+            text-decoration: none; cursor: pointer; border: none;
+            transition: background var(--al-trans), color var(--al-trans);
+            background: rgba(255,255,255,.04);
+            border: 1px solid var(--al-card-border);
+            color: var(--al-text-2);
+        }
+        .al-action svg { width: 12px; height: 12px; }
+        .al-action:hover { background: rgba(255,255,255,.08); color: var(--al-text-1); }
+        .al-action-del:hover { background: rgba(239,68,68,.1); color: #f87171; border-color: rgba(239,68,68,.2); }
+        .al-action-del { flex: 0; padding: .45rem .65rem; }
+        .al-action-del form { margin: 0; display: contents; }
+
+        /* Estado vazio */
+        .al-empty {
+            grid-column: 1/-1;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 3.5rem 1.5rem; text-align: center;
+            border: 1px dashed var(--al-card-border);
+            border-radius: var(--al-radius);
+        }
+        .al-empty-icon {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--al-card-border);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1rem;
+        }
+        .al-empty-icon svg { width: 28px; height: 28px; opacity: .25; }
+        .al-empty h3 { font-size: 1rem; color: var(--al-text-2); margin-bottom: .35rem; }
+        .al-empty p  { font-size: .82rem; color: var(--al-text-3); max-width: 260px; line-height: 1.6; }
+
+        /* ══════════════════════════════════════
+           DRAWER — NOVO ALUNO
+        ══════════════════════════════════════ */
+        .al-drawer-wrap {
+            position: fixed; inset: 0; z-index: 300;
+            display: none;
+        }
+        .al-drawer-wrap:target { display: flex; }
+
+        .al-drawer-overlay {
+            position: absolute; inset: 0;
+            background: rgba(0,0,0,.55);
+            backdrop-filter: blur(3px);
+        }
+
+        .al-drawer {
+            position: absolute;
+            right: 0; top: 0; bottom: 0;
+            width: min(440px, 100%);
+            background: #13131a;
+            border-left: 1px solid var(--al-card-border);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            box-shadow: -16px 0 48px rgba(0,0,0,.4);
+            animation: slideIn .22s ease;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        .al-drawer-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--al-card-border);
+            flex-shrink: 0;
+        }
+        .al-drawer-head h2 {
+            font-size: 1rem; font-weight: 700; color: var(--al-text-1);
+        }
+        .al-drawer-head p {
+            font-size: .75rem; color: var(--al-text-3); margin-top: .1rem;
+        }
+        .al-drawer-close {
+            width: 32px; height: 32px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--al-text-3); text-decoration: none;
+            background: rgba(255,255,255,.04);
+            transition: background var(--al-trans), color var(--al-trans);
+            flex-shrink: 0;
+        }
+        .al-drawer-close:hover { background: rgba(255,255,255,.08); color: var(--al-text-1); }
+        .al-drawer-close svg { width: 16px; height: 16px; }
+
+        .al-drawer-body {
+            flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem;
+            scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.07) transparent;
+        }
+
+        /* Campos do drawer */
+        .al-field {
+            display: flex; flex-direction: column; gap: .3rem;
+            margin-bottom: .85rem;
+        }
+        .al-field label {
+            font-size: .72rem; font-weight: 600;
+            color: var(--al-text-2); letter-spacing: .02em;
+        }
+        .al-field input, .al-field select, .al-field textarea {
+            background: var(--al-input-bg);
+            border: 1px solid var(--al-input-bdr);
+            border-radius: var(--al-radius-sm);
+            color: var(--al-text-1);
+            padding: .65rem .85rem;
+            font-size: .84rem; font-family: inherit;
+            width: 100%;
+            transition: border-color var(--al-trans), box-shadow var(--al-trans);
+        }
+        .al-field input::placeholder { color: var(--al-text-3); }
+        .al-field input:focus, .al-field select:focus {
+            outline: none;
+            border-color: var(--al-accent-mid);
+            box-shadow: 0 0 0 3px rgba(255,107,0,.07);
+        }
+        .al-field select option { background: #1a1a22; color: var(--al-text-1); }
+
+        .al-field-group {
+            display: grid; grid-template-columns: 1fr 1fr; gap: .75rem;
+        }
+
+        .al-form-section {
+            font-size: .65rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .12em;
+            color: var(--al-accent);
+            margin: 1.1rem 0 .75rem;
+            padding-bottom: .4rem;
+            border-bottom: 1px solid rgba(255,107,0,.12);
+            display: flex; align-items: center; gap: .4rem;
+        }
+        .al-form-section svg { width: 12px; height: 12px; }
+
+        .al-checkbox-row {
+            display: flex; align-items: center; gap: .6rem;
+            padding: .5rem .75rem;
+            background: var(--al-input-bg);
+            border: 1px solid var(--al-input-bdr);
+            border-radius: var(--al-radius-sm);
+            margin-bottom: .5rem;
+            cursor: pointer;
+            transition: background var(--al-trans);
+        }
+        .al-checkbox-row:hover { background: rgba(255,255,255,.06); }
+        .al-checkbox-row input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--al-accent); flex-shrink: 0; }
+        .al-checkbox-row label { font-size: .78rem; color: var(--al-text-2); cursor: pointer; }
+
+        .al-drawer-foot {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--al-card-border);
+            flex-shrink: 0;
+        }
+        .al-submit-btn {
+            width: 100%; padding: .7rem;
+            background: var(--al-accent); color: #fff;
+            border: none; border-radius: var(--al-radius-sm);
+            font-size: .86rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 2px 12px rgba(255,107,0,.25);
+            transition: background var(--al-trans), transform var(--al-trans);
+        }
+        .al-submit-btn:hover { background: #e05a00; transform: translateY(-1px); }
+
+        /* ── Toggle status ── */
+        .al-action-toggle {
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: .35rem; width: 100%;
+            background: none; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .al-action-toggle svg { width: 12px; height: 12px; }
+        .al-action-activate   { color: #4ade80; border-color: rgba(34,197,94,.25); }
+        .al-action-activate:hover  { background: rgba(34,197,94,.1) !important; color: #4ade80 !important; }
+        .al-action-deactivate { color: #fb923c; border-color: rgba(251,146,60,.25); }
+        .al-action-deactivate:hover { background: rgba(251,146,60,.1) !important; color: #fb923c !important; }
+
+        /* ════════════════════════════════════════
+           MOBILE — iOS & Android
+           Breakpoint 760px para coincidir com o
+           style.css global que fixa sidebar no topo
+           e nav no rodapé nesse ponto.
+        ════════════════════════════════════════ */
+        @media (max-width: 760px) {
+            /* ── Bloqueia scroll horizontal causado pelo overflow-y:auto
+                  (quando se define overflow em um eixo o outro vira auto).
+                  O body.personal-page já tem padding: 5.65rem 0 5.4rem para
+                  limpar a barra fixa do topo e do rodapé — não duplicar. ── */
+            .page-alunos .dashboard-main {
+                overflow-x: hidden !important;
+            }
+
+            /* Header interno */
+            .al-header {
+                padding: 1rem .85rem .85rem;
+                flex-wrap: wrap;
+                gap: .75rem;
+            }
+            .al-header-left h1 { font-size: 1.25rem; }
+
+            /* Grid de cards: força 1 coluna e sem overflow */
+            .al-grid {
+                padding: 0 .85rem 1.5rem;
+                grid-template-columns: 1fr;
+                max-width: 100%;
+            }
+
+            /* Toolbar: todos os itens encolhem */
+            .al-toolbar { padding: .6rem .85rem; gap: .5rem; flex-wrap: nowrap; }
+            .al-search-wrap { min-width: 0; flex: 1 1 0; }
+            .al-filter-select { min-width: 0; flex: 0 1 100px; max-width: 120px; }
+            .al-filter-btn    { flex-shrink: 0; white-space: nowrap; }
+
+            /* Tap targets mínimos — 44 px (iOS HIG) */
+            .al-action     { min-height: 40px; font-size: .78rem; padding: .5rem .65rem; }
+            .al-add-btn    { min-height: 40px; padding: .55rem 1rem; }
+            .al-filter-btn { min-height: 40px; }
+            .al-submit-btn { min-height: 48px; font-size: .9rem; }
+
+            /* Previne zoom automático no iOS (inputs < 16px disparam zoom) */
+            .al-field input,
+            .al-field select,
+            .al-field textarea,
+            .al-search-wrap input,
+            .al-filter-select { font-size: 16px !important; }
+
+            /* Drawer: bottom sheet em mobile */
+            .al-drawer {
+                right: 0; left: 0;
+                top: auto; bottom: 0;
+                width: 100%;
+                max-height: 92dvh;
+                border-left: none;
+                border-top: 1px solid var(--al-card-border);
+                border-radius: 20px 20px 0 0;
+                box-shadow: 0 -8px 40px rgba(0,0,0,.45);
+                animation: slideUp .25s ease;
+            }
+            @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+            @keyframes slideUp  { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+            /* Drag handle visual */
+            .al-drawer::before {
+                content: '';
+                display: block;
+                width: 36px; height: 4px;
+                background: rgba(255,255,255,.15);
+                border-radius: 99px;
+                margin: .65rem auto 0;
+                flex-shrink: 0;
+            }
+
+            /* Rodapé do drawer: safe-area para home bar do iPhone */
+            .al-drawer-foot {
+                padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+            }
+
+            /* Feedback */
+            .al-feedback { margin: .6rem .85rem 0; }
+        }
+
+        /* Garante que cards e filhos não causem overflow */
+        @media (max-width: 760px) {
+            .al-card { max-width: 100%; box-sizing: border-box; overflow: hidden; }
+            .al-card-top { max-width: 100%; }
+            .al-card-email { max-width: calc(100% - 60px); }
+            .al-card-actions { flex-wrap: nowrap; }
+        }
+
+        /* Telas muito pequenas: < 400px (iPhone SE, Android compacto) */
+        @media (max-width: 400px) {
+            .al-header-left h1 { font-size: 1.1rem; }
+            .al-card { padding: 1rem; }
+            .al-action { font-size: .74rem; padding: .45rem .5rem; }
+        }
+
+        /* Remove efeitos hover em telas touch */
+        @media (hover: none) {
+            .al-card:hover { transform: none; border-color: var(--al-card-border); background: var(--al-card-bg); }
+            .al-action:hover { background: rgba(255,255,255,.04); color: var(--al-text-2); }
+        }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-alunos">
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE Personal</a>
+                <p class="sidebar-user">{{ profissional_nome|default(nome_usuario|default('Personal Trainer', true), true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main" style="padding:0; overflow-y:auto;">
+
+            <!-- Cabeçalho -->
+            <div class="al-header">
+                <div class="al-header-left">
+                    <h1>Alunos</h1>
+                    <p>
+                        {{ total_alunos|default(alunos|length, true) }} cadastrados
+                        {% if total_ativos is defined %} · {{ total_ativos }} ativos{% endif %}
+                        {% if total_online is defined %} · {{ total_online }} online{% endif %}
+                        {% if total_inativos is defined %} · {{ total_inativos }} inativos{% endif %}
+                    </p>
+                </div>
+                <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;">
+                    <a class="al-add-btn" href="{{ url_for('redefinir_senha_admin') }}" style="background:transparent;border:1px solid rgba(255,255,255,.18);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        Redefinir senha
+                    </a>
+                    <a class="al-add-btn" href="#novo-aluno">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                        Novo aluno
+                    </a>
+                </div>
+            </div>
+
+            <!-- Resultado do envio de login por WhatsApp -->
+            {% if wa_login %}
+            <div class="al-wa-panel {% if not wa_login.ok %}is-error{% endif %}" id="wa-login">
+                {% if wa_login.ok %}
+                <div class="al-wa-title">✅ Acesso pronto para {{ wa_login.nome }}</div>
+                <div class="al-wa-sub">
+                    Senha definida: <b>{{ wa_login.senha }}</b>. Toque em <b>Abrir WhatsApp</b> para enviar
+                    a mensagem já pronta do seu próprio número.
+                </div>
+                <div class="al-wa-msg">{{ wa_login.texto }}</div>
+                <a class="al-wa-btn" href="{{ wa_login.link }}" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+                    Abrir WhatsApp
+                </a>
+                {% else %}
+                <div class="al-wa-title">Não foi possível enviar o login</div>
+                <div class="al-wa-sub">{{ wa_login.erro }}</div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Feedback -->
+            {% if sucesso %}
+            <div class="al-feedback al-feedback-ok">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                {{ sucesso }}
+            </div>
+            {% endif %}
+            {% if erro %}
+            <div class="al-feedback al-feedback-err">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                {{ erro }}
+            </div>
+            {% endif %}
+
+            <!-- Barra de busca -->
+            <form class="al-toolbar" action="{{ alunos_url|default('/alunos', true) }}" method="get">
+                <div class="al-search-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                    <input type="search" name="busca"
+                           value="{{ filtros.busca if filtros is defined else busca|default('', true) }}"
+                           placeholder="Buscar por nome, email...">
+                </div>
+                <select class="al-filter-select" name="status">
+                    <option value="">Todos os status</option>
+                    <option value="ativo"   {% if (filtros is defined and filtros.status == 'ativo')   %}selected{% endif %}>Ativos</option>
+                    <option value="online"  {% if (filtros is defined and filtros.status == 'online')  %}selected{% endif %}>Online</option>
+                    <option value="inativo" {% if (filtros is defined and filtros.status == 'inativo') %}selected{% endif %}>Inativos</option>
+                </select>
+                <button class="al-filter-btn" type="submit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+                    Filtrar
+                </button>
+            </form>
+
+            <!-- Grid de alunos -->
+            <div class="al-grid">
+                {% for aluno in alunos %}
+                {% set cores = ['#ff6b00','#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec4899'] %}
+                {% set cor = cores[loop.index0 % cores|length] %}
+                {% set status_slug = (aluno.status|default('ativo', true))|string|lower %}
+                {% set status_cls = status_slug if status_slug in ['ativo', 'inativo', 'online'] else 'ativo' %}
+                {% set status_label = {'ativo': 'Ativo', 'inativo': 'Inativo', 'online': 'Online'}[status_cls] %}
+
+                <article class="al-card">
+                    <span class="al-status al-status-{{ status_cls }}">
+                        {{ status_label }}
+                    </span>
+
+                    <div class="al-card-top">
+                        <div class="al-avatar" style="background: {{ cor }}20; color: {{ cor }}; border: 1.5px solid {{ cor }}30;">
+                            {{ aluno.nome[0]|upper if aluno.nome else '?' }}
+                        </div>
+                        <div style="min-width:0;">
+                            <div class="al-card-name">{{ aluno.nome }}</div>
+                            <div class="al-card-email">{{ aluno.email }}</div>
+                            {% if aluno.acesso_bloqueado %}
+                            <div style="margin-top:.35rem;">
+                                <span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#f87171;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:99px;padding:.18rem .5rem;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="width:11px;height:11px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                                    Acesso bloqueado
+                                </span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="al-card-details">
+                        <div class="al-detail-row">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            <span>{{ aluno.objetivo|default('Objetivo não informado', true) }}</span>
+                        </div>
+                        <div class="al-detail-row">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            <span>{{ aluno.plano|default('Sem plano', true) }}</span>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.5rem;">
+                        <a class="al-action al-action-files" href="/alunos?arquivos_aluno_id={{ aluno.id }}#arquivos-aluno" style="flex:1 1 45%; justify-content:center;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 7.8C3.5 6.25 4.75 5 6.3 5H10l2 2h5.7c1.55 0 2.8 1.25 2.8 2.8v6.4c0 1.55-1.25 2.8-2.8 2.8H6.3c-1.55 0-2.8-1.25-2.8-2.8V7.8Z"/></svg>
+                            Arquivos
+                        </a>
+                        {% if aluno.email %}
+                        <form action="/alunos/{{ aluno.id }}/enviar-login" method="post" style="flex:1 1 45%; margin:0;"
+                              onsubmit="return confirm('Enviar o login por e-mail para este aluno? Uma nova senha sera gerada.');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="al-action al-action-login" style="width:100%; justify-content:center;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>
+                                Enviar login
+                            </button>
+                        </form>
+                        {% endif %}
+                        {% if aluno.email and aluno.tem_whatsapp %}
+                        <!-- Envia os dados de acesso pelo WhatsApp, no mesmo modelo dos
+                             lembretes de aula: define a senha e abre a conversa pronta (wa.me).
+                             Sem digitar nada, a senha vira a padrao (1111) - reenviar nao
+                             invalida a mensagem anterior. -->
+                        <form action="/alunos/{{ aluno.id }}/enviar-login-whatsapp" method="post" style="flex:1 1 100%; margin:0;"
+                              onsubmit="return confirm('Enviar o acesso de {{ aluno.nome }} pelo WhatsApp? Sem senha digitada, ela sera {{ senha_padrao|default('1111', true) }}.');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="text" name="senha" class="al-wa-senha" autocomplete="off" spellcheck="false"
+                                   placeholder="Senha (vazio = {{ senha_padrao|default('1111', true) }})"
+                                   aria-label="Senha do aluno para o envio por WhatsApp">
+                            <button type="submit" class="al-action al-action-wa" style="width:100%; justify-content:center; margin-top:.4rem;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+                                Login no WhatsApp
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <!-- Bloquear/Desbloquear ACESSO: impede o login sem apagar dados.
+                         Diferente do status "Inativo", que e so uma etiqueta. -->
+                    <form action="/alunos/{{ aluno.id }}/bloquear-acesso" method="post" style="margin:0 0 .5rem;"
+                          onsubmit="return confirm('{% if aluno.acesso_bloqueado %}Liberar o acesso de {{ aluno.nome }}? Ele podera entrar novamente.{% else %}Bloquear o acesso de {{ aluno.nome }}? Ele nao conseguira entrar ate voce liberar. Nenhum dado e apagado.{% endif %}');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="al-action" style="width:100%; justify-content:center; font-weight:700; {% if aluno.acesso_bloqueado %}color:#4ade80;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.1);{% else %}color:#f87171;border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.08);{% endif %}">
+                            {% if aluno.acesso_bloqueado %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg>
+                            Desbloquear acesso
+                            {% else %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                            Bloquear acesso
+                            {% endif %}
+                        </button>
+                    </form>
+
+                    <div class="al-card-actions">
+                        <!-- Seletor de status: ativo / online / inativo (move a pasta no Drive) -->
+                        <form action="/alunos/{{ aluno.id }}/status" method="post" style="flex:1;margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="status" class="al-action al-status-select al-status-select-{{ status_cls }}"
+                                    onchange="this.form.submit()" aria-label="Alterar status do aluno">
+                                <option value="ativo"   {% if status_cls == 'ativo'   %}selected{% endif %}>Ativo</option>
+                                <option value="online"  {% if status_cls == 'online'  %}selected{% endif %}>Online</option>
+                                <option value="inativo" {% if status_cls == 'inativo' %}selected{% endif %}>Inativo</option>
+                            </select>
+                            <noscript><button type="submit" class="al-action">Salvar status</button></noscript>
+                        </form>
+
+                        <a class="al-action" href="{{ editar_aluno_base_url|default('/alunos', true) }}/{{ aluno.id }}/editar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                            Editar
+                        </a>
+
+                        <span class="al-action al-action-del">
+                            <form action="{{ excluir_aluno_base_url|default('/alunos', true) }}/{{ aluno.id }}/excluir" method="post"
+                                  onsubmit="return confirm('Excluir {{ aluno.nome }}? Esta ação não pode ser desfeita.')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" style="background:none;border:none;cursor:pointer;display:inline-flex;-webkit-tap-highlight-color:transparent;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;color:#f87171;">
+                                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+                                    </svg>
+                                </button>
+                            </form>
+                        </span>
+                    </div>
+                </article>
+
+                {% else %}
+                <div class="al-empty">
+                    <div class="al-empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                        </svg>
+                    </div>
+                    <h3>Nenhum aluno encontrado</h3>
+                    <p>Tente ajustar o filtro ou adicione o primeiro aluno clicando em "Novo aluno".</p>
+                </div>
+                {% endfor %}
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ══ DRAWER — NOVO ALUNO ══ -->
+    <div class="al-drawer-wrap" id="novo-aluno">
+        <a class="al-drawer-overlay" href="#fechar-aluno" aria-label="Fechar"></a>
+        <div class="al-drawer">
+            <div class="al-drawer-head">
+                <div>
+                    <h2>{{ 'Editar aluno' if aluno_edicao else 'Novo aluno' }}</h2>
+                    <p>{{ 'Atualize os dados do aluno' if aluno_edicao else 'Preencha os dados para cadastrar' }}</p>
+                </div>
+                <a class="al-drawer-close" href="#fechar-aluno" aria-label="Fechar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </a>
+            </div>
+
+            <div class="al-drawer-body">
+                <form id="form-novo-aluno" action="{% if aluno_edicao %}{{ editar_aluno_base_url|default('/alunos', true) }}/{{ aluno_edicao.id }}/editar{% else %}{{ criar_aluno_url|default('/alunos', true) }}{% endif %}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="al-form-section">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        Dados pessoais
+                    </div>
+
+                    <div class="al-field">
+                        <label for="nome">Nome completo *</label>
+                        <input id="nome" name="nome" type="text" placeholder="Nome do aluno"
+                               value="{{ form.nome if form is defined else '' }}" required>
+                    </div>
+                    <div class="al-field-group">
+                        <div class="al-field">
+                            <label for="email">Email</label>
+                            <input id="email" name="email" type="email" placeholder="email@exemplo.com"
+                                   value="{{ form.email if form is defined else '' }}">
+                        </div>
+                        <div class="al-field">
+                            <label for="telefone">Telefone</label>
+                            <input id="telefone" name="telefone" type="tel" placeholder="(11) 99999-9999"
+                                   value="{{ form.telefone if form is defined else '' }}">
+                        </div>
+                    </div>
+                    {# Usados na avaliacao fisica: o sexo ja vem marcado e a idade e
+                       calculada pela data de nascimento, sem digitar a cada avaliacao. #}
+                    <div class="al-field-group">
+                        <div class="al-field">
+                            <label for="data_nascimento">Data de nascimento</label>
+                            <input id="data_nascimento" name="data_nascimento" type="date"
+                                   value="{{ form.data_nascimento_iso if form is defined and form.data_nascimento_iso else '' }}">
+                        </div>
+                        <div class="al-field">
+                            <label for="sexo">Sexo</label>
+                            <select id="sexo" name="sexo">
+                                <option value="">Não informado</option>
+                                <option value="Feminino"  {% if form is defined and form.sexo == 'Feminino'  %}selected{% endif %}>Feminino</option>
+                                <option value="Masculino" {% if form is defined and form.sexo == 'Masculino' %}selected{% endif %}>Masculino</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="al-form-section">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        Plano e status
+                    </div>
+
+                    <div class="al-field">
+                        <label for="objetivo">Objetivo principal</label>
+                        <input id="objetivo" name="objetivo" type="text" placeholder="Hipertrofia, emagrecimento, corrida..."
+                               value="{{ form.objetivo if form is defined else '' }}">
+                    </div>
+                    <div class="al-field-group">
+                        <div class="al-field">
+                            <label for="status">Status</label>
+                            <select id="status" name="status">
+                                <option value="ativo"   {% if form is not defined or form.status == 'ativo'   %}selected{% endif %}>Ativo</option>
+                                <option value="online"  {% if form is defined    and form.status == 'online'  %}selected{% endif %}>Online</option>
+                                <option value="inativo" {% if form is defined    and form.status == 'inativo' %}selected{% endif %}>Inativo</option>
+                            </select>
+                        </div>
+                        <div class="al-field">
+                            <label for="plano">Plano</label>
+                            <select id="plano" name="plano">
+                                <option value="">Sem plano</option>
+                                {% for plano in planos|default([], true) %}
+                                <option value="{{ plano.id }}" {% if form is defined and form.plano == plano.id %}selected{% endif %}>{{ plano.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    {% if not aluno_edicao %}
+                    <div class="al-form-section">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        Acesso do aluno
+                    </div>
+
+                    <div class="al-field">
+                        <label for="senha">Senha inicial</label>
+                        <input id="senha" name="senha" type="password" placeholder="Se vazio, será 1111">
+                    </div>
+                    <label class="al-checkbox-row">
+                        <input id="criar-login" name="criar_login" type="checkbox" value="1">
+                        <label for="criar-login">Criar login para o aluno com o email informado</label>
+                    </label>
+                    <label class="al-checkbox-row">
+                        <input id="enviar-email" name="enviar_email" type="checkbox" value="1" checked>
+                        <label for="enviar-email">Enviar dados de acesso por email</label>
+                    </label>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="al-drawer-foot">
+                <button class="al-submit-btn" type="submit" form="form-novo-aluno">
+                    {{ 'Salvar alterações' if aluno_edicao else 'Adicionar aluno' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ DRAWER — ARQUIVOS DO ALUNO ══ -->
+    <div class="al-drawer-wrap" id="arquivos-aluno">
+        <a class="al-drawer-overlay" href="#fechar-aluno" aria-label="Fechar"></a>
+        <div class="al-drawer">
+            <div class="al-drawer-head">
+                <div>
+                    <h2>Arquivos do aluno</h2>
+                    <p>{{ arquivos_aluno.nome if arquivos_aluno else 'Selecione um aluno' }}</p>
+                </div>
+                <a class="al-drawer-close" href="#fechar-aluno" aria-label="Fechar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </a>
+            </div>
+            <div class="al-drawer-body">
+                {% if arquivos_aluno %}
+                    {% if arquivos_drive.ready %}
+                        {% if arquivos_drive.files %}
+                        <div class="al-file-list">
+                            {% for arquivo in arquivos_drive.files %}
+                            {% if arquivo.is_folder %}
+                            <a class="al-file-row" href="{{ arquivo.download_url }}" target="_blank" rel="noopener">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7Z"/></svg>
+                                <span class="al-file-name">{{ arquivo.name }}</span>
+                                <span class="al-file-date">{{ arquivo.modifiedTime|default(arquivo.createdTime, true) }}</span>
+                            </a>
+                            {% else %}
+                            <div class="al-file-row al-file-prev" data-id="{{ arquivo.id }}" data-name="{{ arquivo.name }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3.5h6l4 4V20.5H7V3.5Z"/><path d="M13 3.5v4h4"/></svg>
+                                <span class="al-file-name">{{ arquivo.name }}</span>
+                                <span class="al-file-date">{{ arquivo.modifiedTime|default(arquivo.createdTime, true) }}</span>
+                                <a class="al-file-ext" href="{{ arquivo.download_url }}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir</a>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="al-file-empty">Nenhum arquivo encontrado para este aluno no Google Drive.</p>
+                        {% endif %}
+                    {% else %}
+                        <p class="al-file-empty">
+                            {{ arquivos_drive.error|default('Google Drive nao disponivel.', true) }}
+                            {% if arquivos_drive.can_connect and arquivos_drive.connect_url %}
+                            <a href="{{ arquivos_drive.connect_url }}" style="color:var(--al-accent);font-weight:600;">Conectar agora &rarr;</a>
+                            {% endif %}
+                        </p>
+                    {% endif %}
+                    <a class="al-file-manage" href="/anamnese?aluno_id={{ arquivos_aluno.id }}#arquivos-aluno">Gerenciar arquivos (enviar / excluir) &rarr;</a>
+                {% else %}
+                <p class="al-file-empty">Selecione um aluno para ver os arquivos.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de pre-visualizacao de arquivos do Drive -->
+    <div class="al-preview-overlay" id="al-preview">
+        <div class="al-preview-bar">
+            <strong id="al-preview-title">Arquivo</strong>
+            <div class="al-preview-actions">
+                <a id="al-preview-open" href="#" target="_blank" rel="noopener">Abrir no Drive</a>
+                <button type="button" id="al-preview-close">Fechar &#10005;</button>
+            </div>
+        </div>
+        <iframe id="al-preview-frame" src="" allow="autoplay"></iframe>
+    </div>
+    <script>
+        (function(){
+            var ov = document.getElementById('al-preview');
+            var fr = document.getElementById('al-preview-frame');
+            if(!ov) return;
+            function abrir(id, name){
+                fr.src = 'https://drive.google.com/file/d/' + id + '/preview';
+                document.getElementById('al-preview-title').textContent = name || 'Arquivo';
+                document.getElementById('al-preview-open').href = 'https://drive.google.com/file/d/' + id + '/view';
+                ov.classList.add('open');
+            }
+            function fechar(){ ov.classList.remove('open'); fr.src = ''; }
+            document.querySelectorAll('.al-file-prev').forEach(function(el){
+                el.addEventListener('click', function(e){
+                    if (e.target.closest('a')) return;
+                    abrir(el.getAttribute('data-id'), el.getAttribute('data-name'));
+                });
+            });
+            document.getElementById('al-preview-close').addEventListener('click', fechar);
+            ov.addEventListener('click', function(e){ if (e.target === ov) fechar(); });
+            document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fechar(); });
+        })();
+    </script>
+
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        document.querySelectorAll('.al-feedback').forEach(el => {
+            setTimeout(() => {
+                el.style.transition = 'opacity .5s';
+                el.style.opacity = '0';
+                setTimeout(() => el.style.display = 'none', 500);
+            }, 4000);
+        });
+    </script>
+</body>
+</html>

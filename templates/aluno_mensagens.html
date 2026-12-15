@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Mensagens do Aluno', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-mensagens page-aluno-mensagens">
+    {% set pagina_ativa = pagina_ativa|default('mensagens', true) %}
+    {% set conversa_ativa = conversa_ativa|default({}, true) %}
+    {% set contatos_lista = contatos|default([], true) %}
+    {% set mensagens_lista = mensagens|default([], true) %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ conversa_ativa.nome|default('Personal Trainer', true) }}</p>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'meu_treino' %}is-active{% endif %}" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">Meu Treino</a>
+                <a class="sidebar-link {% if pagina_ativa == 'checkins' %}is-active{% endif %}" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">Meus Check-ins</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ aluno_agenda_url|default('/aluno/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ aluno_financeiro_url|default('/aluno/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ aluno_evolucao_url|default('/aluno/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Mensagens</h1>
+                    <p class="dashboard-subtitle">{{ subtitulo_pagina|default('Comunique-se com seu personal', true) }}</p>
+                </div>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="mensagens-layout" aria-label="Central de mensagens do aluno">
+                <aside class="mensagens-panel" aria-label="Personal">
+                    <div class="mensagens-panel-header">
+                        <h2 class="mensagens-panel-title">Personal</h2>
+                    </div>
+
+                    <div class="mensagens-contact-list">
+                        {% for contato in contatos_lista %}
+                        <a
+                            class="mensagens-contact-card {% if contato.id == conversa_ativa.id %}is-active{% endif %}"
+                            href="{{ contato.url|default((aluno_mensagens_url|default('/aluno/mensagens', true)) ~ '?contato_id=' ~ contato.id, true) }}"
+                            aria-current="{% if contato.id == conversa_ativa.id %}page{% else %}false{% endif %}"
+                        >
+                            <span class="mensagens-avatar" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/>
+                                    <path d="M6.5 18C7.2 15.6 9.2 14 12 14C14.8 14 16.8 15.6 17.5 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+
+                            <span>
+                                <strong class="mensagens-contact-name">{{ contato.nome|default('Personal Trainer', true) }}</strong>
+                                <span class="mensagens-contact-email">{{ contato.email|default('Sem email cadastrado', true) }}</span>
+                            </span>
+                        </a>
+                        {% else %}
+                        <div class="mensagens-panel-header">
+                            <p class="mensagens-empty-copy">Nenhum personal disponível para conversa no momento.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </aside>
+
+                <section class="mensagens-panel mensagens-thread" aria-label="Conversa ativa">
+                    {% if conversa_ativa and conversa_ativa.id %}
+                    <header class="mensagens-thread-header">
+                        <span class="mensagens-avatar" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/>
+                                <path d="M6.5 18C7.2 15.6 9.2 14 12 14C14.8 14 16.8 15.6 17.5 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+
+                        <div>
+                            <strong class="mensagens-contact-name">{{ conversa_ativa.nome|default('Personal Trainer', true) }}</strong>
+                            <p class="mensagens-header-email">{{ conversa_ativa.email|default('Sem email cadastrado', true) }}</p>
+                        </div>
+                    </header>
+
+                    <div class="mensagens-thread-body">
+                        {% for mensagem in mensagens_lista %}
+                        <article class="mensagens-message {% if mensagem.remetente == 'aluno' %}is-own{% endif %}">
+                            <strong class="mensagens-message-author">
+                                {{ 'Você' if mensagem.remetente == 'aluno' else mensagem.autor|default(conversa_ativa.nome|default('Personal Trainer', true), true) }}
+                            </strong>
+                            <p class="mensagens-message-text">{{ mensagem.texto }}</p>
+                            <p class="mensagens-message-time">{{ mensagem.horario|default('', true) }}</p>
+                        </article>
+                        {% else %}
+                        <div class="mensagens-thread-empty">
+                            <div class="mensagens-empty-state">
+                                <h2>Sem mensagens</h2>
+                                <p class="mensagens-empty-copy">Essa conversa ainda não possui histórico. Envie a primeira mensagem para iniciar o contato.</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <form class="mensagens-thread-form" action="{{ enviar_mensagem_url|default('/aluno/mensagens/enviar', true) }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="contato_id" value="{{ conversa_ativa.id|default('', true) }}">
+                        <input type="hidden" name="aluno_id" value="{{ aluno_id|default('', true) }}">
+                        <input type="hidden" name="canal" value="{{ canal_mensagem|default('painel_aluno', true) }}">
+
+                        <div class="mensagens-form-row">
+                            <textarea
+                                class="mensagens-input"
+                                id="mensagem_texto"
+                                name="mensagem"
+                                rows="1"
+                                placeholder="Digite sua mensagem..."
+                                required
+                            ></textarea>
+
+                            <button class="mensagens-send-button" type="submit" aria-label="Enviar mensagem">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M21 3L10 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    <path d="M21 3L14 21L10 14L3 10L21 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="mensagens-thread-body mensagens-thread-empty">
+                        <div class="mensagens-empty-state">
+                            <h2>Selecione um contato</h2>
+                            <p class="mensagens-empty-copy">Escolha seu personal na lista ao lado para visualizar o histórico e enviar novas mensagens.</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </section>
+            </section>
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="aluno-mensagens-contexto">
+                    <input type="hidden" name="aluno_id" value="{{ aluno_id|default('', true) }}">
+                    <input type="hidden" name="contato_id_ativo" value="{{ conversa_ativa.id|default('', true) }}">
+                    <input type="hidden" name="contato_nome_ativo" value="{{ conversa_ativa.nome|default('', true) }}">
+                    <input type="hidden" name="ultima_mensagem_id" value="{{ ultima_mensagem_id|default('', true) }}">
+                    <input type="hidden" name="aluno_mensagens_url" value="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">
+                    <input type="hidden" name="carregar_contatos_url" value="{{ carregar_contatos_url|default('/aluno/mensagens/contatos', true) }}">
+                    <input type="hidden" name="carregar_conversa_url" value="{{ carregar_conversa_url|default('/aluno/mensagens/conversa', true) }}">
+                    <input type="hidden" name="enviar_mensagem_url" value="{{ enviar_mensagem_url|default('/aluno/mensagens/enviar', true) }}">
+                    <input type="hidden" name="polling_url" value="{{ polling_url|default('/aluno/mensagens/atualizar', true) }}">
+                    <input type="hidden" name="upload_url" value="{{ upload_url|default('/aluno/mensagens/upload', true) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token|default('', true) }}">
+                </form>
+            </section>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

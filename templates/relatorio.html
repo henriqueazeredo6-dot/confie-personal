@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Relatórios', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .relatorio-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem; }
+        .relatorio-card { background: var(--card-bg, #1a1a1f); border: 1px solid rgba(255,255,255,.07); border-radius: 12px; padding: 1.5rem; }
+        .relatorio-card-title { font-size: 1rem; font-weight: 700; color: #ff6b00; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .25rem; }
+        .relatorio-card-desc { font-size: .8rem; color: #888; margin-bottom: 1.25rem; line-height: 1.5; }
+        .relatorio-section-head { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #ff6b00; margin: 1.25rem 0 .5rem; border-bottom: 1px solid rgba(255,107,0,.2); padding-bottom: .35rem; }
+        .relatorio-field { margin-bottom: .85rem; }
+        .relatorio-field label { display: block; font-size: .75rem; color: #aaa; margin-bottom: .3rem; }
+        .relatorio-field input,
+        .relatorio-field textarea,
+        .relatorio-field select { width: 100%; background: rgba(8,8,11,.82); border: 1px solid rgba(255,255,255,.1); border-radius: 6px; color: #e0e0e0; padding: .6rem .8rem; font-size: .85rem; resize: vertical; }
+        .relatorio-field textarea { min-height: 80px; }
+        .meses-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+        .mes-row { display: flex; align-items: center; gap: .5rem; }
+        .mes-row label { font-size: .75rem; color: #aaa; width: 80px; flex-shrink: 0; }
+        .mes-row input { flex: 1; background: rgba(8,8,11,.82); border: 1px solid rgba(255,255,255,.1); border-radius: 5px; color: #e0e0e0; padding: .4rem .6rem; font-size: .82rem; text-align: center; }
+        .rec-list { display: flex; flex-direction: column; gap: .4rem; }
+        .rec-list input { width: 100%; background: rgba(8,8,11,.82); border: 1px solid rgba(255,255,255,.1); border-radius: 5px; color: #e0e0e0; padding: .5rem .75rem; font-size: .82rem; }
+        .btn-gerar { width: 100%; background: #ff6b00; color: #fff; border: none; border-radius: 7px; padding: .85rem; font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; transition: background .15s; margin-top: .75rem; }
+        .btn-gerar:hover { background: #e05d00; }
+        .btn-auto { background: #222; border: 1.5px solid #ff6b00; color: #ff6b00; border-radius: 7px; padding: .75rem 1.25rem; font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; cursor: pointer; width: 100%; transition: all .15s; margin-top: .5rem; }
+        .btn-auto:hover { background: rgba(255,107,0,.12); }
+        .aluno-select-wrap { margin-bottom: 1rem; }
+        @media (max-width: 900px) { .relatorio-layout { grid-template-columns: 1fr; } }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-relatorio">
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Relatórios</h1>
+                    <p class="dashboard-subtitle">Gere relatórios de acompanhamento em PDF</p>
+                </div>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success"><p>{{ sucesso }}</p></section>
+            {% endif %}
+            {% if erro %}
+            <section class="student-feedback student-feedback-error"><p>{{ erro }}</p></section>
+            {% endif %}
+
+            <div class="relatorio-layout">
+
+                <!-- ── AUTOMÁTICO ── -->
+                <div class="relatorio-card">
+                    <p class="relatorio-card-title">Relatório Automático</p>
+                    <p class="relatorio-card-desc">O site busca os dados do aluno (agenda, avaliações, anamnese e observações) e preenche o relatório automaticamente.</p>
+
+                    <form action="{{ url_for('relatorio_auto') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="relatorio-field">
+                            <label for="auto_aluno_id">Selecione o aluno</label>
+                            <select id="auto_aluno_id" name="aluno_id" required>
+                                <option value="">— Escolha um aluno —</option>
+                                {% for aluno in alunos %}
+                                <option value="{{ aluno.id }}">{{ aluno.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="relatorio-field">
+                            <label for="auto_periodo">Período analisado</label>
+                            <input id="auto_periodo" name="periodo" type="text" placeholder="Ex: Janeiro a Junho/2025">
+                        </div>
+                        <button class="btn-gerar" type="submit">⬇ Gerar e Baixar PDF Automático</button>
+                    </form>
+                </div>
+
+                <!-- ── MANUAL ── -->
+                <div class="relatorio-card">
+                    <p class="relatorio-card-title">Relatório Manual</p>
+                    <p class="relatorio-card-desc">Responda as perguntas abaixo e clique em "Gerar Relatório" para baixar o PDF preenchido com suas respostas.</p>
+
+                    <form action="{{ url_for('relatorio_manual') }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <p class="relatorio-section-head">Identificação</p>
+                        <div class="relatorio-field">
+                            <label>Aluno(a)</label>
+                            <select name="aluno_id" required>
+                                <option value="">— Escolha um aluno —</option>
+                                {% for aluno in alunos %}
+                                <option value="{{ aluno.id }}">{{ aluno.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Período analisado</label>
+                            <input name="periodo" type="text" placeholder="Ex: Janeiro a Junho/2025" required>
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Objetivo inicial</label>
+                            <input name="objetivo_inicial" type="text" placeholder="Ex: Emagrecimento e ganho de massa">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Status dos objetivos</label>
+                            <input name="status_objetivos" type="text" placeholder="Ex: Em progresso / Atingido">
+                        </div>
+
+                        <p class="relatorio-section-head">1. Sumário Executivo</p>
+                        <div class="relatorio-field">
+                            <label>Histórico, objetivos, frequência e evolução geral</label>
+                            <textarea name="sumario" rows="5" placeholder="Descreva o histórico do aluno, frequência contratada, limitações e evolução observada..."></textarea>
+                        </div>
+
+                        <p class="relatorio-section-head">2. Evolução Corporal (Exames)</p>
+                        <div class="relatorio-field">
+                            <label>Exames analisados (período)</label>
+                            <input name="exames_periodo" type="text" placeholder="Ex: Fev/2025 e Jun/2025">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Gordura corporal</label>
+                            <input name="gordura" type="text" placeholder="Ex: Reduziu de 28% para 24%">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Massa magra</label>
+                            <input name="massa_magra" type="text" placeholder="Ex: Aumentou 2,3 kg">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Metabolismo</label>
+                            <input name="metabolismo" type="text" placeholder="Ex: Estável / Melhorou">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Saúde geral</label>
+                            <input name="saude_geral" type="text" placeholder="Ex: Boa / Excelente">
+                        </div>
+
+                        <p class="relatorio-section-head">3. Treinos por Mês</p>
+                        <div class="meses-grid">
+                            {% set meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'] %}
+                            {% for mes in meses %}
+                            <div class="mes-row">
+                                <label>{{ mes }}</label>
+                                <input name="mes_{{ loop.index }}" type="number" min="0" max="31" placeholder="0">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="relatorio-field" style="margin-top:.75rem">
+                            <label>Pontos fortes</label>
+                            <input name="pontos_fortes" type="text" placeholder="Ex: Consistência, dedicação nos treinos">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Meses de maior desempenho</label>
+                            <input name="meses_destaque" type="text" placeholder="Ex: Março e Abril">
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Atenção / Restrições</label>
+                            <input name="atencao" type="text" placeholder="Ex: Lesão no joelho em Maio">
+                        </div>
+
+                        <p class="relatorio-section-head">4. Comentários Técnicos</p>
+                        <div class="relatorio-field">
+                            <label>Observações sobre evolução, adaptações e protocolo</label>
+                            <textarea name="comentarios" rows="4" placeholder="Inclua adaptações de protocolo, progressões de carga, observações técnicas..."></textarea>
+                        </div>
+
+                        <p class="relatorio-section-head">5. Conclusão e Próximos Passos</p>
+                        <div class="relatorio-field">
+                            <label>Conclusão</label>
+                            <textarea name="conclusao" rows="3" placeholder="Resumo geral do período e resultado atingido..."></textarea>
+                        </div>
+                        <div class="relatorio-field">
+                            <label>Recomendações para o próximo período</label>
+                            <div class="rec-list">
+                                <input name="rec1" type="text" placeholder="Recomendação 1">
+                                <input name="rec2" type="text" placeholder="Recomendação 2">
+                                <input name="rec3" type="text" placeholder="Recomendação 3">
+                                <input name="rec4" type="text" placeholder="Recomendação 4">
+                            </div>
+                        </div>
+
+                        <button class="btn-gerar" type="submit">⬇ Gerar Relatório Manual em PDF</button>
+                    </form>
+                </div>
+
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    {% set marca_nome_cadastro = marca_nome|default('CONFIE Personal', true) %}
+    <title>{{ marca_nome_cadastro }} - Cadastro em analise</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="page-cadastro page-cadastro-analise">
+    <main class="auth-layout">
+        <section class="auth-brand">
+            <div class="brand-block">
+                <h1 class="brand-title">{{ marca_nome_cadastro }}</h1>
+                <p class="brand-copy">Gestao profissional de personal training</p>
+            </div>
+        </section>
+
+        <section class="auth-panel ui-card">
+            <div class="auth-panel-inner">
+                <span class="approval-status-icon" aria-hidden="true">✓</span>
+                <h2>Cadastro enviado para analise</h2>
+                <p class="auth-subtitle">
+                    Aguarde enquanto seu cadastro e analisado e aprovado pelo administrador da plataforma.
+                    Voce sera notificado assim que o acesso for liberado.
+                </p>
+
+                {% if candidato_nome or candidato_email %}
+                <div class="approval-summary">
+                    {% if candidato_nome %}
+                    <span>{{ candidato_nome }}</span>
+                    {% endif %}
+                    {% if candidato_email %}
+                    <strong>{{ candidato_email }}</strong>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <a class="button ui-btn ui-btn-primary button-block" href="{{ login_url|default(url_for('login'), true) }}">Voltar para o login</a>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

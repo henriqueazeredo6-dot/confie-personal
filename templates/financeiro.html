@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Financeiro', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-financeiro">
+    {% set pagina_ativa = pagina_ativa|default('financeiro', true) %}
+    {% set pagamentos_lista = pagamentos|default([], true) %}
+    {% set planos_lista = planos|default([], true) %}
+    {% set marca_logo_url_valor = marca_logo_url|default('', true) %}
+    {% set abrir_novo_plano_url = abrir_novo_plano_url|default(novo_plano_url|default('/financeiro#novo-plano', true), true) %}
+    {% set csrf_form_token = form_csrf_token|default('', true) %}
+    {% if csrf_token is defined %}
+        {% set csrf_form_token = csrf_token %}
+    {% endif %}
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">
+                    {% if marca_logo_url_valor %}
+                    <img src="{{ marca_logo_url_valor }}" alt="{{ marca_nome|default('Marca', true) }}" class="sidebar-logo-image">
+                    {% else %}
+                    <span>{{ marca_nome|default('', true) }}</span>
+                    {% endif %}
+                </a>
+                <p class="sidebar-user">{{ profissional_nome|default('', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Financeiro</h1>
+                    <p class="dashboard-subtitle">Gerencie planos e acompanhe a sua receita</p>
+                </div>
+
+                <a class="button ui-btn ui-btn-primary dashboard-add-button" href="{{ abrir_novo_plano_url }}">+ Criar plano</a>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <!-- ── Lembretes de mensalidade por WhatsApp ── -->
+            <style>
+                .lw-panel { background: var(--bg-panel, #17171c); border:1px solid var(--line, rgba(255,255,255,.12)); border-radius:14px; padding:16px 18px; margin:0 0 18px; }
+                .lw-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:4px; }
+                .lw-panel-title { font-size:15px; font-weight:700; color:var(--text, #fff); display:flex; align-items:center; gap:8px; margin:0; }
+                .lw-count { background:rgba(255,255,255,.07); color:var(--muted, #a4a8b3); font-size:12px; font-weight:700; border-radius:999px; padding:2px 10px; }
+                .lw-panel-sub { color:var(--muted, #a4a8b3); font-size:13px; margin:2px 0 12px; }
+                .lw-all { font-size:13px; color:var(--primary, #ff5a0a); text-decoration:none; font-weight:600; white-space:nowrap; }
+                .lw-all:hover { text-decoration:underline; }
+                .lw-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line, rgba(255,255,255,.12)); }
+                .lw-row:first-of-type { border-top:none; }
+                .lw-info { min-width:0; }
+                .lw-name { font-weight:600; color:var(--text, #fff); }
+                .lw-meta { color:var(--muted, #a4a8b3); font-size:13px; margin-top:2px; }
+                .lw-btn { flex-shrink:0; display:inline-flex; align-items:center; gap:7px; background:#25D366; color:#04220f; text-decoration:none; font-weight:700; font-size:13px; padding:9px 15px; border-radius:9px; white-space:nowrap; }
+                .lw-btn:hover { filter:brightness(1.05); }
+                .lw-nonum { flex-shrink:0; color:var(--fin-faint, #5a5e6a); font-size:13px; font-style:italic; }
+                .lw-empty { color:var(--muted, #a4a8b3); font-size:14px; padding:4px 0; }
+            </style>
+            <div class="lw-panel">
+                <div class="lw-panel-head">
+                    <h2 class="lw-panel-title">💬 Lembretes de mensalidade <span class="lw-count" id="lw-count">…</span></h2>
+                    {% if lembretes_whatsapp_url %}<a class="lw-all" href="{{ lembretes_whatsapp_url }}">Ver todos →</a>{% endif %}
+                </div>
+                <p class="lw-panel-sub">Alunos com mensalidade a vencer, pendente ou atrasada. Toque em enviar para disparar a mensagem.</p>
+                <div id="lw-list"><div class="lw-empty">Carregando lembretes…</div></div>
+            </div>
+            <script>
+                (function () {
+                    var url = "{{ lembretes_json_url }}";
+                    var list = document.getElementById('lw-list');
+                    var count = document.getElementById('lw-count');
+                    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+                    fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (d) {
+                            var itens = (d && d.itens) || [];
+                            count.textContent = itens.length;
+                            if (!itens.length) { list.innerHTML = '<div class="lw-empty">Nenhuma mensalidade para lembrar agora.</div>'; return; }
+                            list.innerHTML = itens.map(function (m) {
+                                var right = m.link
+                                    ? '<a class="lw-btn" href="' + m.link + '" target="_blank" rel="noopener">Enviar no WhatsApp</a>'
+                                    : '<span class="lw-nonum">sem WhatsApp cadastrado</span>';
+                                return '<div class="lw-row"><div class="lw-info"><div class="lw-name">' + esc(m.nome) + '</div><div class="lw-meta">' + esc(m.meta) + '</div></div>' + right + '</div>';
+                            }).join('');
+                        })
+                        .catch(function () { count.textContent = '0'; list.innerHTML = '<div class="lw-empty">Não foi possível carregar os lembretes agora.</div>'; });
+                })();
+            </script>
+
+            <section class="financeiro-stats" aria-label="Resumo financeiro">
+                <article class="financeiro-stat-card ui-card">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M15 7.2C15 6 13.7 5.2 12 5.2C10.3 5.2 9 6 9 7.2C9 8.4 10.3 9.2 12 9.2C13.7 9.2 15 10 15 11.2C15 12.4 13.7 13.2 12 13.2C10.3 13.2 9 14 9 15.2C9 16.4 10.3 17.2 12 17.2C13.7 17.2 15 16.4 15 15.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        <p>{{ receita_titulo|default('Recebido no período', true) }}</p>
+                    </div>
+                    <strong>{{ receita_estimada|default('R$ 0,00', true) }}</strong>
+                    <span>{{ receita_descricao|default('0 pagamento recebido', true) }}</span>
+                </article>
+
+                <!-- Total acumulado: veio do dashboard, onde o valor ficava exposto
+                     na primeira tela. O lugar dele e aqui, no financeiro. -->
+                <article class="financeiro-stat-card ui-card">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M15 7.2C15 6 13.7 5.2 12 5.2C10.3 5.2 9 6 9 7.2C9 8.4 10.3 9.2 12 9.2C13.7 9.2 15 10 15 11.2C15 12.4 13.7 13.2 12 13.2C10.3 13.2 9 14 9 15.2C9 16.4 10.3 17.2 12 17.2C13.7 17.2 15 16.4 15 15.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        <p>{{ receita_total_titulo|default('Total recebido', true) }}</p>
+                    </div>
+                    <strong>{{ receita_total|default('R$ 0,00', true) }}</strong>
+                    <span>{{ receita_total_descricao|default('Acumulado desde o inicio', true) }}</span>
+                </article>
+
+                <article class="financeiro-stat-card ui-card">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.9"/>
+                            <path d="M8 3V7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            <path d="M16 3V7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            <path d="M4 10H20" stroke="currentColor" stroke-width="1.9"/>
+                        </svg>
+                        <p>{{ sessoes_titulo|default('Aulas concluídas', true) }}</p>
+                    </div>
+                    <strong>{{ total_sessoes|default(0, true) }}</strong>
+                    <span>{{ sessoes_descricao|default('No período selecionado', true) }}</span>
+                </article>
+
+                <article class="financeiro-stat-card ui-card">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.9"/>
+                            <path d="M3.5 19C4.2 16.6 6.3 15 9 15C11.7 15 13.8 16.6 14.5 19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            <circle cx="17" cy="9" r="2" stroke="currentColor" stroke-width="1.9"/>
+                        </svg>
+                        <p>{{ planos_titulo|default('Alunos com plano', true) }}</p>
+                    </div>
+                    <strong>{{ total_planos_ativos|default(0, true) }}</strong>
+                    <span>{{ planos_descricao|default('Planos cadastrados', true) }}</span>
+                </article>
+            </section>
+
+            {% set resumo_status = status_pagamento_resumo|default({}, true) %}
+
+            <!-- Extrato: acesso rapido para Personal -->
+            {% set extrato_atual = extrato_mes_atual|default({}, true) %}
+            {% set extrato_ativo = extrato_selecionado|default(extrato_atual, true) %}
+            <section class="financeiro-month-extrato ui-card" aria-label="Extrato financeiro">
+                <div class="financeiro-month-extrato-head">
+                    <div>
+                        <div class="extrato-label">Extrato</div>
+                        <div class="extrato-month">{{ extrato_ativo.rotulo }}</div>
+                        <div class="financeiro-extrato-totais">
+                            <span class="financeiro-extrato-total-recebido">Recebido: {{ extrato_ativo.total_formatado|default('R$ 0,00', true) }}</span>
+                            <span class="financeiro-extrato-total-pendente">A receber: {{ extrato_ativo.total_pendente_formatado|default('R$ 0,00', true) }}</span>
+                        </div>
+                    </div>
+                    <form class="financeiro-extrato-filters ui-form" action="{{ financeiro_url|default('/financeiro', true) }}" method="get">
+                        <input type="hidden" name="busca_aluno" value="{{ filtros_financeiro.busca_aluno|default('', true) }}">
+                        <input type="hidden" name="status_pagamento" value="{{ filtros_financeiro.status_pagamento|default('', true) }}">
+                        <input type="hidden" name="dias_alerta_renovacao" value="{{ dias_alerta_renovacao|default(7, true) }}">
+                        <input type="hidden" name="escopo_mes" value="{{ escopo_mes|default('periodo', true) }}">
+                        <label for="financeiro_periodo_extrato" class="visually-hidden">Período</label>
+                        <select id="financeiro_periodo_extrato" name="periodo_extrato">
+                            {% set pe = periodo_extrato|default('mensal', true) %}
+                            <option value="mensal" {% if pe == 'mensal' %}selected{% endif %}>Mensal</option>
+                            <option value="trimestral" {% if pe == 'trimestral' %}selected{% endif %}>Trimestral</option>
+                            <option value="semestral" {% if pe == 'semestral' %}selected{% endif %}>Semestral</option>
+                            <option value="anual" {% if pe == 'anual' %}selected{% endif %}>Anual</option>
+                        </select>
+                        <label for="financeiro_mes_extrato" class="visually-hidden">Referência</label>
+                        <select id="financeiro_mes_extrato" name="mes_extrato">
+                            {% for extrato_mes in extratos_meses|default([], true) %}
+                            <option value="{{ extrato_mes.mes }}" {% if extrato_mes.mes == mes_extrato|default('', true) %}selected{% endif %}>{{ extrato_mes.rotulo }}</option>
+                            {% endfor %}
+                        </select>
+                        <!-- O envio automatico no `change` continua (comodidade), mas agora ha
+                             um botao de verdade: se o JS falhar, trocar o mes ainda funciona.
+                             Ver auditoria M9. -->
+                        <button class="button ui-btn ui-btn-secondary button-secondary financeiro-extrato-aplicar" type="submit">Aplicar</button>
+                    </form>
+                </div>
+
+
+                <div class="financeiro-extrato-panels">
+                    <details class="financeiro-extrato-panel" open>
+                        <summary>Histórico de pagamentos</summary>
+                        <div class="financeiro-statement-list">
+                            {% for item in extrato_ativo.itens|default([], true) %}
+                            {% set item_status = item.status|default('pago', true) %}
+                            <article class="financeiro-statement-item financeiro-statement-item-{{ item_status }}">
+                                <div>
+                                    <strong>{{ item.aluno_nome }}</strong>
+                                    <p>{{ item.plano_resumo }} &middot; {{ item.data }}</p>
+                                </div>
+                                <span class="financeiro-statement-value">
+                                    {{ item.valor }}
+                                    <span class="financeiro-status financeiro-status-{{ item_status }}">
+                                        {% if item_status == 'pago' %}Pago{% elif item_status == 'atrasado' %}Atrasado{% elif item_status == 'previsto' %}Previsto{% else %}Pendente{% endif %}
+                                    </span>
+                                </span>
+                            </article>
+                            {% else %}
+                            <article class="financeiro-statement-item financeiro-statement-empty">
+                                <div>
+                                    <strong>Nenhum lançamento neste período</strong>
+                                    <p>Pagamentos pagos, pendentes, atrasados e previstos (próxima cobrança de planos recorrentes) aparecem aqui.</p>
+                                </div>
+                            </article>
+                            {% endfor %}
+                        </div>
+                    </details>
+
+                    <details class="financeiro-extrato-panel">
+                        <summary>Histórico dos extratos</summary>
+                        <div class="financeiro-extratos-history-list">
+                            {% for extrato_mes in extratos_meses|default([], true) %}
+                            <a href="{{ financeiro_url|default('/financeiro', true) }}?mes_extrato={{ extrato_mes.mes }}&periodo_extrato={{ periodo_extrato|default('mensal', true) }}">
+                                <span>{{ extrato_mes.rotulo }}</span>
+                                <strong>{{ extrato_mes.total_formatado }}</strong>
+                            </a>
+                            {% else %}
+                            <p class="financeiro-helper-text">Nenhum extrato disponível para consulta.</p>
+                            {% endfor %}
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <section class="financeiro-payment-summary" aria-label="Resumo de pagamentos por status">
+                <article class="financeiro-payment-summary-item financeiro-payment-summary-paid">
+                    <span>Pagos</span>
+                    <strong>{{ resumo_status.pago|default(0, true) }}</strong>
+                </article>
+                <article class="financeiro-payment-summary-item financeiro-payment-summary-pending">
+                    <span>Pendentes</span>
+                    <strong>{{ resumo_status.pendente|default(0, true) }}</strong>
+                </article>
+                <article class="financeiro-payment-summary-item financeiro-payment-summary-late">
+                    <span>Atrasados</span>
+                    <strong>{{ resumo_status.atrasado|default(0, true) }}</strong>
+                </article>
+            </section>
+
+                <script>
+                (function(){
+                    var extratoFilters = document.querySelector('.financeiro-extrato-filters');
+                    if (extratoFilters) {
+                        extratoFilters.addEventListener('change', function(){
+                            extratoFilters.submit();
+                        });
+                    }
+
+                    // Confirmacao + trava de duplo clique.
+                    //
+                    // Antes: 10 formularios na tela, apenas 1 com confirm() (o de excluir
+                    // plano). "Enviar mensagem" e "Convidar renovacao" gravavam a mensagem
+                    // E disparavam e-mail com um clique so, sem confirmacao e sem desabilitar
+                    // o botao -- dois cliques mandavam duas mensagens para o aluno.
+                    // Ver auditoria M8.
+                    document.addEventListener('submit', function (event) {
+                        var form = event.target;
+                        if (!form || !form.matches('form')) { return; }
+
+                        var pergunta = form.getAttribute('data-confirm');
+                        if (pergunta && !window.confirm(pergunta)) {
+                            event.preventDefault();
+                            return;
+                        }
+
+                        if (form.dataset.enviando === '1') {
+                            event.preventDefault();
+                            return;
+                        }
+                        form.dataset.enviando = '1';
+
+                        var botoes = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+                        Array.prototype.forEach.call(botoes, function (botao) {
+                            botao.disabled = true;
+                            if (botao.tagName === 'BUTTON' && !botao.dataset.textoOriginal) {
+                                botao.dataset.textoOriginal = botao.textContent;
+                                botao.textContent = 'Enviando...';
+                            }
+                        });
+
+                        // Se a navegacao nao acontecer (erro de rede, validacao do
+                        // navegador), devolve o botao para o usuario poder tentar de novo.
+                        window.setTimeout(function () {
+                            form.dataset.enviando = '';
+                            Array.prototype.forEach.call(botoes, function (botao) {
+                                botao.disabled = false;
+                                if (botao.dataset.textoOriginal) {
+                                    botao.textContent = botao.dataset.textoOriginal;
+                                }
+                            });
+                        }, 8000);
+                    });
+                })();
+                </script>
+
+            {% set alunos_planos_map = alunos_planos|default([], true) %}
+            <section class="financeiro-section" aria-label="Registrar pagamento">
+                <h2 class="financeiro-section-title">Registrar pagamento</h2>
+                <p class="financeiro-helper-text">Lance um pagamento com a data em que ele foi feito (histórico desde o início ou de alunos novos) — não usa a data de hoje.</p>
+                <form class="financeiro-filters ui-form" action="{{ registrar_pagamento_url|default('/financeiro/pagamentos/registrar', true) }}" method="post">
+                    {% if csrf_form_token %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                    {% endif %}
+                    <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                    <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                    <input type="hidden" name="escopo_mes" value="{{ escopo_mes|default('periodo', true) }}">
+                    <div class="financeiro-filter-field">
+                        <label for="financeiro_registrar_aluno">Aluno</label>
+                        <select id="financeiro_registrar_aluno" name="aluno_id" required>
+                            <option value="">Selecione o aluno</option>
+                            {% for aluno in alunos|default([], true) %}
+                            {% set planos_do_aluno = (alunos_planos_map|selectattr('id', 'equalto', aluno.id)|list|first|default({}, true)).planos|default([], true) %}
+                            <option value="{{ aluno.id }}" data-valor-plano="{{ planos_do_aluno[0].preco_valor|default('', true) if planos_do_aluno else '' }}">{{ aluno.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="financeiro-filter-field">
+                        <label for="financeiro_registrar_data">Data do pagamento</label>
+                        <!-- Nascia vazio e era obrigatorio: um clique a mais em todo
+                             lancamento. Agora vem com hoje preenchido (B7). -->
+                        <input id="financeiro_registrar_data" name="data_pagamento" type="date" value="{{ hoje_iso|default('', true) }}" required>
+                    </div>
+                    <div class="financeiro-filter-field">
+                        <label for="financeiro_registrar_valor">Valor</label>
+                        <input id="financeiro_registrar_valor" name="valor" type="text" inputmode="decimal" placeholder="Deixe vazio para usar o valor do plano">
+                        <small class="financeiro-helper-text">Se ficar vazio, o servidor usa o preço do plano do aluno. Sem plano com preço, o lançamento é recusado com aviso.</small>
+                    </div>
+                    <div class="financeiro-filter-field">
+                        <label for="financeiro_registrar_status">Status</label>
+                        <select id="financeiro_registrar_status" name="status_pagamento">
+                            <option value="pago" selected>Pago</option>
+                            <option value="pendente">Pendente</option>
+                            <option value="atrasado">Atrasado</option>
+                        </select>
+                    </div>
+                    <div class="financeiro-filter-field financeiro-registrar-duplicado">
+                        <label class="financeiro-student-option" for="financeiro_confirmar_duplicado">
+                            <input id="financeiro_confirmar_duplicado" type="checkbox" name="confirmar_duplicado" value="1">
+                            <span>Lançar mesmo assim (já existe lançamento nesta data)</span>
+                        </label>
+                    </div>
+                    <div class="financeiro-filter-actions">
+                        <button class="button ui-btn ui-btn-primary button-primary" type="submit">Registrar pagamento</button>
+                    </div>
+                </form>
+                <script>
+                (function(){
+                    var select = document.getElementById('financeiro_registrar_aluno');
+                    var valor = document.getElementById('financeiro_registrar_valor');
+                    if (select && valor) {
+                        select.addEventListener('change', function(){
+                            var opt = select.options[select.selectedIndex];
+                            var precoPlano = opt ? opt.getAttribute('data-valor-plano') : '';
+                            if (!valor.value && precoPlano) {
+                                valor.value = precoPlano;
+                            }
+                        });
+                    }
+                })();
+                </script>
+            </section>
+
+            <section class="financeiro-section" id="lancamentos" aria-label="Lançamentos de pagamento">
+                {% set filtros = filtros_financeiro|default({}, true) %}
+                {% set escopo = escopo_mes|default('periodo', true) %}
+                {% set ctx_url = financeiro_url|default('/financeiro', true) ~ '?mes_extrato=' ~ mes_extrato|default('', true) ~ '&periodo_extrato=' ~ periodo_extrato|default('mensal', true) ~ '&dias_alerta_renovacao=' ~ dias_alerta_renovacao|default(7, true) ~ '&escopo_mes=' ~ escopo %}
+
+                <div class="financeiro-section-heading">
+                    <div>
+                        <h2 class="financeiro-section-title">Lançamentos</h2>
+                        <p class="financeiro-section-subtitle">
+                            {{ total_lancamentos|default(0, true) }} lançamento{% if total_lancamentos|default(0, true) != 1 %}s{% endif %}
+                            {% if escopo == 'periodo' %}em {{ extrato_ativo.rotulo }}{% else %}em todo o histórico{% endif %}.
+                            Cada linha é um pagamento — não um aluno.
+                        </p>
+                    </div>
+                    <nav class="financeiro-renewal-window" aria-label="Escopo dos lançamentos">
+                        <a class="financeiro-renewal-window-option {% if escopo == 'periodo' %}is-active{% endif %}"
+                           href="{{ financeiro_url|default('/financeiro', true) }}?mes_extrato={{ mes_extrato|default('', true) }}&periodo_extrato={{ periodo_extrato|default('mensal', true) }}&escopo_mes=periodo#lancamentos">Do período</a>
+                        <a class="financeiro-renewal-window-option {% if escopo == 'todos' %}is-active{% endif %}"
+                           href="{{ financeiro_url|default('/financeiro', true) }}?mes_extrato={{ mes_extrato|default('', true) }}&periodo_extrato={{ periodo_extrato|default('mensal', true) }}&escopo_mes=todos#lancamentos">Todos</a>
+                    </nav>
+                </div>
+
+                <form class="financeiro-filters ui-form" action="{{ financeiro_url|default('/financeiro', true) }}" method="get">
+                    <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                    <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                    <input type="hidden" name="dias_alerta_renovacao" value="{{ dias_alerta_renovacao|default(7, true) }}">
+                    <input type="hidden" name="escopo_mes" value="{{ escopo }}">
+                    <div class="financeiro-filter-field">
+                        <label for="financeiro_busca_aluno">Buscar aluno</label>
+                        <input id="financeiro_busca_aluno" name="busca_aluno" type="search" placeholder="Digite o nome do aluno" value="{{ filtros.busca_aluno|default('', true) }}" autocomplete="off">
+                        <div class="financeiro-student-suggestions" id="financeiro-sugestoes-alunos" aria-label="Sugestões de alunos"></div>
+                    </div>
+
+                    <div class="financeiro-filter-field">
+                        <label for="financeiro_status_pagamento">Status opcional</label>
+                        <select id="financeiro_status_pagamento" name="status_pagamento">
+                            <option value="" {% if not filtros.status_pagamento|default('', true) %}selected{% endif %}>Todos os status</option>
+                            <option value="pendente" {% if filtros.status_pagamento|default('', true) == 'pendente' %}selected{% endif %}>Pendente</option>
+                            <option value="pago" {% if filtros.status_pagamento|default('', true) == 'pago' %}selected{% endif %}>Pago</option>
+                            <option value="atrasado" {% if filtros.status_pagamento|default('', true) == 'atrasado' %}selected{% endif %}>Atrasado</option>
+                        </select>
+                    </div>
+
+                    <div class="financeiro-filter-actions">
+                        <button class="button ui-btn ui-btn-secondary button-secondary" type="submit">Filtrar</button>
+                        <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ ctx_url }}#lancamentos">Limpar</a>
+                    </div>
+                </form>
+
+                {% if filtros.busca_aluno|default('', true) or filtros.status_pagamento|default('', true) %}
+                <p class="financeiro-filtro-ativo">
+                    Mostrando resultados
+                    {% if filtros.busca_aluno|default('', true) %}para <strong>"{{ filtros.busca_aluno }}"</strong>{% endif %}
+                    {% if filtros.status_pagamento|default('', true) %}com status <strong>{{ filtros.status_pagamento|capitalize }}</strong>{% endif %}
+                    <a href="{{ ctx_url }}#lancamentos">× Limpar</a>
+                </p>
+                {% endif %}
+
+                <div class="financeiro-table-wrap">
+                    <table class="financeiro-table">
+                        <thead>
+                            <tr>
+                                <th>Aluno</th>
+                                <th>Plano</th>
+                                <th>Data</th>
+                                <th>Valor</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pagamento in pagamentos_lista %}
+                            {% set status_normalizado = pagamento.status|default('pendente', true) %}
+                            <tr>
+                                <td data-coluna="Aluno">
+                                    <strong>{{ pagamento.aluno_nome }}</strong>
+                                    {% if pagamento.email %}<small class="financeiro-cell-sub">{{ pagamento.email }}</small>{% endif %}
+                                </td>
+                                <td data-coluna="Plano">
+                                    <div class="financeiro-table-plan-tags">
+                                        {% if pagamento.planos %}
+                                            {% for plano in pagamento.planos %}
+                                            <span class="financeiro-plan-tag">
+                                                {{ plano.nome }}
+                                                {% if plano.preco %}<small>{{ plano.preco }}</small>{% endif %}
+                                            </span>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span class="financeiro-plan-tag financeiro-plan-tag-empty">Sem plano</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td data-coluna="Data">
+                                    {{ pagamento.data }}
+                                    {% if pagamento.vencimento and pagamento.vencimento != pagamento.data %}
+                                    <small class="financeiro-cell-sub">vence {{ pagamento.vencimento }}</small>
+                                    {% endif %}
+                                </td>
+                                <td data-coluna="Valor">
+                                    {% if pagamento.sem_valor %}
+                                    <span class="financeiro-valor-zerado" title="Lançamento sem valor: edite para corrigir ou exclua.">{{ pagamento.valor_formatado }}</span>
+                                    {% else %}
+                                    <strong>{{ pagamento.valor_formatado }}</strong>
+                                    {% endif %}
+                                </td>
+                                <td data-coluna="Status">
+                                    <span class="financeiro-status financeiro-status-{{ status_normalizado }}">
+                                        {% if status_normalizado == 'pago' %}Pago{% elif status_normalizado == 'atrasado' %}Atrasado{% else %}Pendente{% endif %}
+                                    </span>
+                                    {% if pagamento.atrasado_automatico %}
+                                    <small class="financeiro-cell-sub">{{ pagamento.dias_atraso }} dia{% if pagamento.dias_atraso != 1 %}s{% endif %} em atraso</small>
+                                    {% endif %}
+                                </td>
+                                <td data-coluna="Ações">
+                                    <div class="financeiro-row-actions">
+                                        <form class="ui-form financeiro-inline-form" action="{{ pagamento.alterar_status_url }}" method="post" data-confirm="Alterar o status deste lançamento?">
+                                            {% if csrf_form_token %}
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                                            {% endif %}
+                                            <input type="hidden" name="busca_aluno" value="{{ filtros.busca_aluno|default('', true) }}">
+                                            <input type="hidden" name="filtro_status" value="{{ filtros.status_pagamento|default('', true) }}">
+                                            <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                                            <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                                            <input type="hidden" name="escopo_mes" value="{{ escopo }}">
+                                            <input type="hidden" name="pagina" value="{{ pagina_atual|default(1, true) }}">
+                                            <label class="visually-hidden" for="status-{{ pagamento.id }}">Status do lançamento de {{ pagamento.aluno_nome }} em {{ pagamento.data }}</label>
+                                            <select id="status-{{ pagamento.id }}" name="status_pagamento" required>
+                                                <option value="pendente" {% if status_normalizado == 'pendente' %}selected{% endif %}>Pendente</option>
+                                                <option value="pago" {% if status_normalizado == 'pago' %}selected{% endif %}>Pago</option>
+                                                <option value="atrasado" {% if status_normalizado == 'atrasado' %}selected{% endif %}>Atrasado</option>
+                                            </select>
+                                            <button class="button ui-btn ui-btn-secondary button-secondary" type="submit">Salvar</button>
+                                        </form>
+
+                                        <a class="button ui-btn ui-btn-secondary button-secondary"
+                                           href="{{ ctx_url }}&editar_pagamento_id={{ pagamento.id }}#editar-pagamento">Editar</a>
+
+                                        <form class="financeiro-inline-form" action="{{ url_for('enviar_mensagem_status_pagamento', pagamento_id=pagamento.id) }}" method="post"
+                                              data-confirm="Enviar a mensagem de cobrança para {{ pagamento.aluno_nome }}? O aluno recebe na hora, por mensagem e e-mail.">
+                                            {% if csrf_form_token %}
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                                            {% endif %}
+                                            <input type="hidden" name="aluno_id" value="{{ pagamento.aluno_id|default('', true) }}">
+                                            <input type="hidden" name="status_pagamento" value="{{ status_normalizado }}">
+                                            <input type="hidden" name="busca_aluno" value="{{ filtros.busca_aluno|default('', true) }}">
+                                            <input type="hidden" name="filtro_status" value="{{ filtros.status_pagamento|default('', true) }}">
+                                            <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                                            <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                                            <input type="hidden" name="escopo_mes" value="{{ escopo }}">
+                                            <button class="button ui-btn ui-btn-secondary button-secondary financeiro-status-message-button" type="submit">Cobrar</button>
+                                        </form>
+
+                                        <form class="financeiro-inline-form" action="{{ pagamento.excluir_url }}" method="post"
+                                              data-confirm="Excluir o lançamento de {{ pagamento.valor_formatado }} de {{ pagamento.aluno_nome }} em {{ pagamento.data }}? Isso não pode ser desfeito.">
+                                            {% if csrf_form_token %}
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                                            {% endif %}
+                                            <input type="hidden" name="busca_aluno" value="{{ filtros.busca_aluno|default('', true) }}">
+                                            <input type="hidden" name="filtro_status" value="{{ filtros.status_pagamento|default('', true) }}">
+                                            <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                                            <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                                            <input type="hidden" name="escopo_mes" value="{{ escopo }}">
+                                            <button class="financeiro-plan-delete" type="submit">Excluir</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="financeiro-empty-row">
+                                    Nenhum lançamento {% if escopo == 'periodo' %}em {{ extrato_ativo.rotulo }}{% endif %}.
+                                    Use <strong>Registrar pagamento</strong> acima para lançar o primeiro.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if total_paginas|default(1, true) > 1 %}
+                <nav class="financeiro-paginacao" aria-label="Paginação dos lançamentos">
+                    {% if pagina_atual|default(1, true) > 1 %}
+                    <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ ctx_url }}&busca_aluno={{ filtros.busca_aluno|default('', true)|urlencode }}&status_pagamento={{ filtros.status_pagamento|default('', true) }}&pagina={{ pagina_atual - 1 }}#lancamentos">← Anterior</a>
+                    {% endif %}
+                    <span class="financeiro-paginacao-info">Página {{ pagina_atual|default(1, true) }} de {{ total_paginas }}</span>
+                    {% if pagina_atual|default(1, true) < total_paginas %}
+                    <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ ctx_url }}&busca_aluno={{ filtros.busca_aluno|default('', true)|urlencode }}&status_pagamento={{ filtros.status_pagamento|default('', true) }}&pagina={{ pagina_atual + 1 }}#lancamentos">Próxima →</a>
+                    {% endif %}
+                </nav>
+                {% endif %}
+            </section>
+
+            {% if pagamento_edicao %}
+            <section class="student-modal-wrap ui-modal-wrap" id="editar-pagamento" aria-label="Editar lançamento">
+                <a class="student-modal-overlay" href="{{ ctx_url }}#lancamentos" aria-label="Fechar modal"></a>
+                <div class="student-modal ui-modal">
+                    <div class="student-modal-header">
+                        <h2>Editar lançamento</h2>
+                        <a class="student-modal-close" href="{{ ctx_url }}#lancamentos" aria-label="Fechar modal">x</a>
+                    </div>
+                    <form class="student-form ui-form" action="{{ pagamento_edicao.editar_url }}" method="post">
+                        {% if csrf_form_token %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                        {% endif %}
+                        <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                        <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                        <input type="hidden" name="escopo_mes" value="{{ escopo_mes|default('periodo', true) }}">
+
+                        <p class="financeiro-helper-text">
+                            Lançamento de <strong>{{ pagamento_edicao.aluno_nome }}</strong> &middot; {{ pagamento_edicao.plano_resumo }}
+                        </p>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="editar_pagamento_valor">Valor (R$)</label>
+                                <input id="editar_pagamento_valor" name="valor" type="text" inputmode="decimal" value="{{ pagamento_edicao.valor_input }}" required>
+                            </div>
+                            <div class="field">
+                                <label for="editar_pagamento_data">Data do pagamento</label>
+                                <input id="editar_pagamento_data" name="data_pagamento" type="date" value="{{ pagamento_edicao.data_input }}" required>
+                            </div>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="editar_pagamento_vencimento">Vencimento</label>
+                                <input id="editar_pagamento_vencimento" name="data_vencimento" type="date" value="{{ pagamento_edicao.vencimento_input }}">
+                            </div>
+                            <div class="field">
+                                <label for="editar_pagamento_status">Status</label>
+                                <select id="editar_pagamento_status" name="status_pagamento">
+                                    <option value="pago" {% if pagamento_edicao.status_gravado == 'pago' %}selected{% endif %}>Pago</option>
+                                    <option value="pendente" {% if pagamento_edicao.status_gravado == 'pendente' %}selected{% endif %}>Pendente</option>
+                                    <option value="atrasado" {% if pagamento_edicao.status_gravado == 'atrasado' %}selected{% endif %}>Atrasado</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="avaliacao-modal-actions">
+                            <a class="button button-secondary ui-btn ui-btn-secondary" href="{{ ctx_url }}#lancamentos">Cancelar</a>
+                            <button class="button ui-btn ui-btn-primary" type="submit">Salvar alterações</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            {% endif %}
+
+            <section class="financeiro-section" id="planos-vencimento" aria-label="Planos próximos do vencimento">
+                <div class="financeiro-section-heading">
+                    <div>
+                        <h2 class="financeiro-section-title">Vencimentos e renovações</h2>
+                        <p class="financeiro-section-subtitle">Planos vencidos (ainda não pagos) e os que vencem em até {{ dias_alerta_renovacao|default(7, true) }} dias.</p>
+                    </div>
+                    <nav class="financeiro-renewal-window" aria-label="Janela de vencimento">
+                        {% for dias in opcoes_janela_renovacao|default([7, 15, 30], true) %}
+                        <a
+                            class="financeiro-renewal-window-option {% if dias_alerta_renovacao|default(7, true)|int == dias %}is-active{% endif %}"
+                            href="{{ financeiro_url|default('/financeiro', true) }}?dias_alerta_renovacao={{ dias }}&mes_extrato={{ mes_extrato|default('', true) }}&periodo_extrato={{ periodo_extrato|default('mensal', true) }}&escopo_mes={{ escopo_mes|default('periodo', true) }}&busca_aluno={{ filtros_financeiro.busca_aluno|default('', true)|urlencode }}&status_pagamento={{ filtros_financeiro.status_pagamento|default('', true) }}"
+                        >
+                            {{ dias }} dias
+                        </a>
+                        {% endfor %}
+                    </nav>
+                </div>
+                <p class="financeiro-renewal-loading" aria-live="polite" hidden>Atualizando vencimentos...</p>
+
+                <div class="financeiro-renewal-list">
+                    {% for item in planos_vencendo|default([], true) %}
+                    <article class="financeiro-renewal-card ui-card {% if item.vencido %}financeiro-renewal-card-vencido{% endif %}">
+                        <div>
+                            <strong>{{ item.aluno_nome }}</strong>
+                            <p>{{ item.plano_nome }} {% if item.plano_valor %}· {{ item.plano_valor }}{% endif %} · vencimento {{ item.data_vencimento }}</p>
+                            <span class="financeiro-status financeiro-status-{% if item.vencido %}atrasado{% else %}pendente{% endif %}">{{ item.status_texto }}</span>
+                        </div>
+                        <form action="{{ url_for('enviar_mensagem_renovacao_plano', aluno_id=item.aluno_id) }}" method="post"
+                              data-confirm="Enviar o convite de renovação para {{ item.aluno_nome }}? O aluno recebe na hora, por mensagem e e-mail.">
+                            {% if csrf_form_token %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                            {% endif %}
+                            <input type="hidden" name="dias_alerta_renovacao" value="{{ dias_alerta_renovacao|default(7, true) }}">
+                            <input type="hidden" name="mes_extrato" value="{{ mes_extrato|default('', true) }}">
+                            <input type="hidden" name="periodo_extrato" value="{{ periodo_extrato|default('mensal', true) }}">
+                            <input type="hidden" name="escopo_mes" value="{{ escopo_mes|default('periodo', true) }}">
+                            <button class="button ui-btn ui-btn-secondary button-secondary" type="submit">Convidar renovação</button>
+                        </form>
+                    </article>
+                    {% else %}
+                    <article class="financeiro-renewal-card financeiro-renewal-empty ui-card">
+                        <strong>Nenhum plano perto de encerrar</strong>
+                        <p>Quando um plano estiver nos últimos dias, ele aparecerá aqui para facilitar o contato.</p>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="financeiro-section" aria-label="Planos disponíveis">
+                <h2 class="financeiro-section-title">Planos disponíveis</h2>
+
+                <div class="financeiro-plan-grid">
+                    {% for plano in planos_lista %}
+                    <article class="financeiro-plan-card ui-card">
+                        <div>
+                            <h3>{{ plano.nome }}</h3>
+                            <p class="financeiro-plan-desc">{{ plano.descricao|default('Sem descrição', true) }}</p>
+                            <p class="financeiro-plan-price">{{ plano.preco|default('R$ 0,00', true) }}</p>
+                            <!-- `periodo` agora vem do servidor a partir de duracao_dias.
+                                 Antes a chave nunca era definida e TODO plano exibia
+                                 "por 30 dias", inclusive um trimestral. Ver M3. -->
+                            <p class="financeiro-plan-period">{{ plano.periodo|default('por 30 dias', true) }}</p>
+                        </div>
+
+                        <div class="financeiro-plan-actions">
+                            <a class="student-action ui-btn ui-btn-secondary" href="{{ plano.gerenciar_url|default((gerenciar_plano_url_base|default('/financeiro/planos', true)) ~ '/' ~ plano.id, true) }}">
+                                Gerenciar
+                            </a>
+                            {% if plano.id %}
+                            <form action="{{ (gerenciar_plano_url_base|default('/financeiro/planos', true)) ~ '/' ~ plano.id ~ '/excluir' }}" method="post"
+                                  data-confirm="Excluir o plano &quot;{{ plano.nome }}&quot;? Os alunos vinculados ficarão sem plano.">
+                                {% if csrf_form_token %}
+                                <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                                {% endif %}
+                                <button class="financeiro-plan-delete" type="submit">Excluir</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% else %}
+                    <article class="financeiro-plan-card financeiro-plan-card-empty ui-card">
+                        <h3>Nenhum plano cadastrado</h3>
+                        <p>Crie o primeiro plano para começar a vender.</p>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="student-modal-wrap ui-modal-wrap" id="novo-plano" aria-label="Criar novo plano">
+                <a class="student-modal-overlay" href="{{ financeiro_url|default('/financeiro', true) }}" aria-label="Fechar modal"></a>
+                <div class="student-modal ui-modal">
+                    <div class="student-modal-header">
+                        <h2>Novo plano</h2>
+                        <a class="student-modal-close" href="{{ financeiro_url|default('/financeiro', true) }}" aria-label="Fechar modal">x</a>
+                    </div>
+
+                    <form class="student-form ui-form" action="{{ criar_plano_url|default('/financeiro/planos', true) }}" method="post">
+                        {% if csrf_form_token %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                        {% endif %}
+                        <div class="field">
+                            <label for="nome_plano">Nome do plano</label>
+                            <input id="nome_plano" name="nome" type="text" placeholder="Ex: Plano mensal" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="descricao_plano">Descrição</label>
+                            <input id="descricao_plano" name="descricao" type="text" placeholder="Resumo do plano">
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="preco_plano">Preço (R$)</label>
+                                <input id="preco_plano" name="preco" type="number" step="0.01" min="0" required>
+                            </div>
+                            <div class="field">
+                                <label for="duracao_plano">Duração (dias)</label>
+                                <input id="duracao_plano" name="duracao_dias" type="number" min="1" value="30" required>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>Vincular alunos</label>
+                            <div class="financeiro-student-select-list" aria-label="Selecionar alunos para o plano">
+                                {% for aluno in alunos|default([], true) %}
+                                <label class="financeiro-student-option">
+                                    <input type="checkbox" name="aluno_ids" value="{{ aluno.id }}">
+                                    <span>{{ aluno.nome }}</span>
+                                </label>
+                                {% else %}
+                                <p class="financeiro-helper-text">Nenhum aluno cadastrado para vincular.</p>
+                                {% endfor %}
+                            </div>
+                            <p class="financeiro-helper-text">Selecione um ou mais alunos, ou deixe sem marcar para criar o plano sem vínculo.</p>
+                        </div>
+
+                        <div class="student-checkbox">
+                            <input id="recorrente" name="recorrente" type="checkbox" value="1" checked>
+                            <label for="recorrente">Plano recorrente</label>
+                        </div>
+
+                        <button class="button ui-btn ui-btn-primary button-block" type="submit">Salvar plano</button>
+                    </form>
+                </div>
+            </section>
+
+            {% if plano_edicao %}
+            <section class="student-modal-wrap ui-modal-wrap" id="editar-plano" aria-label="Editar plano">
+                <a class="student-modal-overlay" href="{{ financeiro_url|default('/financeiro', true) }}" aria-label="Fechar modal"></a>
+                <div class="student-modal ui-modal">
+                    <div class="student-modal-header">
+                        <h2>Editar plano</h2>
+                        <a class="student-modal-close" href="{{ financeiro_url|default('/financeiro', true) }}" aria-label="Fechar modal">x</a>
+                    </div>
+
+                    <form class="student-form ui-form" action="{{ (gerenciar_plano_url_base|default('/financeiro/planos', true)) ~ '/' ~ plano_edicao.id }}" method="post">
+                        {% if csrf_form_token %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                        {% endif %}
+                        <div class="field">
+                            <label for="editar_nome_plano">Nome do plano</label>
+                            <input id="editar_nome_plano" name="nome" type="text" value="{{ plano_edicao.nome|default('', true) }}" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="editar_descricao_plano">Descrição</label>
+                            <input id="editar_descricao_plano" name="descricao" type="text" value="{{ plano_edicao.descricao|default('', true) }}">
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="editar_preco_plano">Preço (R$)</label>
+                                <input id="editar_preco_plano" name="preco" type="number" step="0.01" min="0" value="{{ plano_edicao.preco_valor|default(0, true) }}" required>
+                            </div>
+                            <div class="field">
+                                <label for="editar_duracao_plano">Duração (dias)</label>
+                                <input id="editar_duracao_plano" name="duracao_dias" type="number" min="1" value="{{ plano_edicao.duracao_dias|default(30, true) }}" required>
+                            </div>
+                        </div>
+
+                        <div class="student-checkbox">
+                            <input id="editar_recorrente" name="recorrente" type="checkbox" value="1" {% if plano_edicao.recorrente|default(true) %}checked{% endif %}>
+                            <label for="editar_recorrente">Plano recorrente</label>
+                        </div>
+
+                        <div class="avaliacao-modal-actions">
+                            <a class="button button-secondary ui-btn ui-btn-secondary" href="{{ financeiro_url|default('/financeiro', true) }}">Cancelar</a>
+                            <button class="button ui-btn ui-btn-primary" type="submit">Salvar alterações</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+            {% endif %}
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="financeiro-filtros" class="ui-form">
+                    <input type="hidden" name="profissional_id" value="{{ profissional_id|default('', true) }}">
+                    <input type="hidden" name="empresa_id" value="{{ empresa_id|default('', true) }}">
+                    <input type="hidden" name="mes_referencia" value="{{ mes_referencia|default('', true) }}">
+                </form>
+            </section>
+        </main>
+    </div>
+    <script>
+        (function () {
+            var search = document.getElementById('financeiro_busca_aluno');
+            var suggestions = document.getElementById('financeiro-sugestoes-alunos');
+            var status = document.getElementById('financeiro_status_pagamento');
+            var students = [
+                {% for aluno in alunos|default([], true) %}
+                {
+                    name: {{ aluno.nome|tojson }},
+                    email: {{ aluno.email|default('', true)|tojson }}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ];
+
+            if (!search || !suggestions) {
+                return;
+            }
+
+            function normalizeText(value) {
+                return (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+            }
+
+            function renderSuggestions() {
+                var term = normalizeText(search.value);
+                var exactStudent = students.find(function (student) {
+                    return normalizeText(student.name) === term;
+                });
+                suggestions.innerHTML = '';
+                if (!term || exactStudent) {
+                    suggestions.hidden = true;
+                    return;
+                }
+
+                students
+                    .filter(function (student) {
+                        return normalizeText(student.name).indexOf(term) !== -1 || normalizeText(student.email).indexOf(term) !== -1;
+                    })
+                    .slice(0, 5)
+                    .forEach(function (student) {
+                        var link = document.createElement('a');
+                        link.href = '{{ financeiro_url|default("/financeiro", true) }}?busca_aluno=' + encodeURIComponent(student.name);
+                        link.className = 'financeiro-student-suggestion';
+                        link.textContent = student.name;
+                        suggestions.appendChild(link);
+                    });
+
+                suggestions.hidden = suggestions.children.length === 0;
+            }
+
+            search.addEventListener('input', function () {
+                if (status) {
+                    status.value = '';
+                }
+                renderSuggestions();
+            });
+            if (status) {
+                status.addEventListener('change', function () {
+                    suggestions.hidden = true;
+                    suggestions.innerHTML = '';
+                });
+            }
+            suggestions.hidden = true;
+        })();
+        (function () {
+            var renewalSection = document.getElementById('planos-vencimento');
+            if (!renewalSection || !window.fetch || !window.DOMParser) {
+                return;
+            }
+
+            renewalSection.addEventListener('click', function (event) {
+                var option = event.target.closest('.financeiro-renewal-window-option');
+                if (!option) {
+                    return;
+                }
+
+                event.preventDefault();
+                var currentScroll = window.scrollY || 0;
+                var loading = renewalSection.querySelector('.financeiro-renewal-loading');
+                var options = renewalSection.querySelectorAll('.financeiro-renewal-window-option');
+                if (loading) {
+                    loading.hidden = false;
+                }
+                options.forEach(function (item) {
+                    item.classList.toggle('is-loading', item === option);
+                    item.setAttribute('aria-disabled', 'true');
+                });
+                fetch(option.href, { headers: { 'X-Requested-With': 'fetch' } })
+                    .then(function (response) {
+                        return response.text();
+                    })
+                    .then(function (html) {
+                        var parser = new DOMParser();
+                        var doc = parser.parseFromString(html, 'text/html');
+                        var novaSecao = doc.getElementById('planos-vencimento');
+                        if (novaSecao) {
+                            renewalSection.innerHTML = novaSecao.innerHTML;
+                            window.scrollTo(0, currentScroll);
+                            if (window.history && window.history.pushState) {
+                                window.history.pushState({}, '', option.href);
+                            }
+                        } else {
+                            window.location.href = option.href;
+                        }
+                    })
+                    .catch(function () {
+                        window.location.href = option.href;
+                    });
+            });
+        })();
+    </script>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>
+                 

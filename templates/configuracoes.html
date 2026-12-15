@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Configuracoes', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <style>
+        .approval-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .approval-actions form { display: inline-flex; margin: 0; }
+    </style>
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-configuracoes">
+    {% set pagina_ativa = pagina_ativa|default('configuracoes', true) %}
+    {% set marca_logo_url_valor = marca_logo_url|default('', true) %}
+    {% set dados = config|default({}, true) %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">
+                    {% if marca_logo_url_valor %}
+                    <img src="{{ marca_logo_url_valor }}" alt="{{ marca_nome|default('Marca', true) }}" class="sidebar-logo-image">
+                    {% else %}
+                    <span>{{ marca_nome|default('CONFIE PERSONAL', true) }}</span>
+                    {% endif %}
+                </a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercicios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observacoes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliacoes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolucao</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configuracoes</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <form class="config-form-shell" action="{{ configuracoes_url|default('/configuracoes', true) }}" method="post">
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+
+                <header class="dashboard-header config-header">
+                    <div>
+                        <p class="config-page-eyebrow">{{ marca_nome|default('CONFIE PERSONAL', true) }}</p>
+                        <h1 class="dashboard-title">Configuracoes</h1>
+                        <p class="dashboard-subtitle">Ajuste os textos da página inicial e o que aparece nela. Ao salvar, o site é atualizado na hora.</p>
+                    </div>
+
+                    <div class="config-header-actions">
+                        <button class="button button-secondary ui-btn ui-btn-secondary" type="submit" name="acao" value="restaurar"
+                                formnovalidate onclick="return confirm('Voltar todos os textos da página inicial ao padrão?');">Restaurar</button>
+                        <button class="button ui-btn ui-btn-primary" type="submit" name="acao" value="salvar">Salvar</button>
+                    </div>
+                </header>
+
+                {% if sucesso %}
+                <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                    <p>{{ sucesso }}</p>
+                </section>
+                {% endif %}
+
+                {% if erro %}
+                <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                    <p>{{ erro }}</p>
+                </section>
+                {% endif %}
+
+                <section class="config-layout-grid" aria-label="Configuracoes da landing page">
+                    <div class="config-main-column">
+                        <article class="config-panel ui-card">
+                            <div class="config-panel-head">
+                                <span class="config-panel-eyebrow">Tela inicial</span>
+                                <h2 class="config-panel-title">Texto principal</h2>
+                            </div>
+
+                            <div class="config-field-grid">
+                                <div class="field">
+                                    <label for="nome_marca">Nome da marca</label>
+                                    <input id="nome_marca" name="nome_marca" type="text" value="{{ dados.nome_marca|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="botao_principal">Botao principal</label>
+                                    <input id="botao_principal" name="botao_principal" type="text" value="{{ dados.botao_principal|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="titulo_topo">Titulo</label>
+                                    <input id="titulo_topo" name="titulo_topo" type="text" value="{{ dados.titulo_topo|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="titulo_destaque">Titulo em destaque</label>
+                                    <input id="titulo_destaque" name="titulo_destaque" type="text" value="{{ dados.titulo_destaque|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="botao_secundario">Botao secundario</label>
+                                    <input id="botao_secundario" name="botao_secundario" type="text" value="{{ dados.botao_secundario|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="rodape">Rodape</label>
+                                    <input id="rodape" name="rodape" type="text" value="{{ dados.rodape|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="cta_titulo">Chamada no fim da página</label>
+                                    <input id="cta_titulo" name="cta_titulo" type="text" value="{{ dados.cta_titulo|default('', true) }}">
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="subtitulo">Subtitulo da tela inicial</label>
+                                <textarea id="subtitulo" name="subtitulo" rows="4">{{ dados.subtitulo|default('', true) }}</textarea>
+                            </div>
+                        </article>
+
+                        <article class="config-panel ui-card">
+                            <div class="config-panel-head">
+                                <span class="config-panel-eyebrow">Bloco de apresentação</span>
+                                <h2 class="config-panel-title">Texto de abertura</h2>
+                                <p style="margin:.35rem 0 0;font-size:.85rem;opacity:.75;">
+                                    Primeiro bloco depois do título. Pode apresentar você ou explicar o que é o CONFIE.
+                                    Campos opcionais deixados em branco somem da página.
+                                </p>
+                            </div>
+
+                            <div class="config-field-grid">
+                                <div class="field">
+                                    <label for="apresentacao_rotulo">Rótulo acima do título (opcional)</label>
+                                    <input id="apresentacao_rotulo" name="apresentacao_rotulo" type="text" placeholder="Ex.: Apresentação, Sobre o CONFIE" value="{{ dados.apresentacao_rotulo|default('', true) }}">
+                                </div>
+
+                                <div class="field">
+                                    <label for="apresentacao_nome">Título do bloco</label>
+                                    <input id="apresentacao_nome" name="apresentacao_nome" type="text" placeholder="Ex.: seu nome ou O que é o CONFIE" value="{{ dados.apresentacao_nome|default('', true) }}">
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="apresentacao_resumo">Resumo (opcional)</label>
+                                <textarea id="apresentacao_resumo" name="apresentacao_resumo" rows="3">{{ dados.apresentacao_resumo|default('', true) }}</textarea>
+                            </div>
+
+                            <div class="field">
+                                <label for="apresentacao_texto">Texto completo (opcional)</label>
+                                <textarea id="apresentacao_texto" name="apresentacao_texto" rows="8">{{ dados.apresentacao_texto|default('', true) }}</textarea>
+                                <small style="font-size:.8rem;opacity:.75;">Cada linha vira um parágrafo na página.</small>
+                            </div>
+
+                            <div class="config-field-grid">
+                                <div class="field">
+                                    <label for="especialidades">Especialidades (opcional)</label>
+                                    <textarea id="especialidades" name="especialidades" rows="2">{{ dados.especialidades|default('', true) }}</textarea>
+                                </div>
+
+                                <div class="field">
+                                    <label for="formacao_atual">Formação atual (opcional)</label>
+                                    <input id="formacao_atual" name="formacao_atual" type="text" value="{{ dados.formacao_atual|default('', true) }}">
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+
+                    <aside class="config-side-column">
+                        <article class="config-panel ui-card">
+                            <div class="config-panel-head">
+                                <span class="config-panel-eyebrow">Opcoes do site</span>
+                                <h2 class="config-panel-title">Exibicao</h2>
+                            </div>
+
+                            <label class="config-toggle-card" for="mostrar_apresentacao">
+                                <div>
+                                    <strong>Mostrar apresentacao</strong>
+                                    <span>Exibe ou oculta o texto do cliente na tela inicial.</span>
+                                </div>
+                                <input id="mostrar_apresentacao" name="mostrar_apresentacao" type="checkbox" {% if dados.mostrar_apresentacao %}checked{% endif %}>
+                            </label>
+
+                            <label class="config-toggle-card" for="mostrar_planos">
+                                <div>
+                                    <strong>Mostrar planos</strong>
+                                    <span>Controla se a secao de precos aparece no site.</span>
+                                </div>
+                                <input id="mostrar_planos" name="mostrar_planos" type="checkbox" {% if dados.mostrar_planos %}checked{% endif %}>
+                            </label>
+
+                            <label class="config-toggle-card" for="mostrar_recursos">
+                                <div>
+                                    <strong>Mostrar recursos</strong>
+                                    <span>Controla se a secao de recursos aparece logo abaixo da introducao.</span>
+                                </div>
+                                <input id="mostrar_recursos" name="mostrar_recursos" type="checkbox" {% if dados.mostrar_recursos %}checked{% endif %}>
+                            </label>
+                        </article>
+
+                        <article class="config-panel ui-card">
+                            <div class="config-panel-head">
+                                <span class="config-panel-eyebrow">Previa rapida</span>
+                                <h2 class="config-panel-title">Landing</h2>
+                            </div>
+
+                            <div class="config-preview-hero">
+                                <h3>
+                                    {{ dados.titulo_topo|default('Transforme', true) }}<br>
+                                    <span>{{ dados.titulo_destaque|default('Seu Treino', true) }}</span>
+                                </h3>
+                                <p>{{ dados.subtitulo|default('', true) }}</p>
+                            </div>
+
+                            {% if dados.mostrar_apresentacao %}
+                            <div class="config-preview-block">
+                                <span class="config-preview-eyebrow">{{ dados.apresentacao_rotulo|default('Apresentação', true) }}</span>
+                                <strong>{{ dados.apresentacao_nome|default('', true) }}</strong>
+                                <p>{{ dados.apresentacao_resumo|default('', true) }}</p>
+                            </div>
+                            {% endif %}
+
+                            {% if dados.mostrar_planos %}
+                            <div class="config-preview-block">
+                                <span class="config-preview-eyebrow">Planos</span>
+                                <strong>Secao de planos ativa</strong>
+                                <p>Os cards de planos continuam visiveis na pagina inicial.</p>
+                            </div>
+                            {% endif %}
+
+                            {% if dados.mostrar_recursos %}
+                            <div class="config-preview-block">
+                                <span class="config-preview-eyebrow">Recursos</span>
+                                <strong>Secao de recursos ativa</strong>
+                                <p>A area de funcionalidades continua exibida no site.</p>
+                            </div>
+                            {% endif %}
+                        </article>
+                    </aside>
+                </section>
+            </form>
+
+            <section class="config-approval-section" id="lembretes" aria-label="Mensagens de lembrete">
+                <form action="{{ url_for('salvar_lembrete_templates') }}" method="post">
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+                    <header class="config-approval-header">
+                        <div>
+                            <span class="config-panel-eyebrow">Lembretes por WhatsApp</span>
+                            <h2 class="config-panel-title">Mensagens dos lembretes</h2>
+                            <p class="dashboard-subtitle">Edite o texto que e enviado nos lembretes. Use os marcadores entre chaves &mdash; eles sao trocados pelos dados de cada aluno.</p>
+                        </div>
+                        <div class="config-header-actions">
+                            <button class="button button-secondary ui-btn ui-btn-secondary" type="submit" name="acao" value="restaurar"
+                                    onclick="return confirm('Restaurar as tres mensagens para o texto padrao?');">Restaurar padrao</button>
+                            <button class="button ui-btn ui-btn-primary" type="submit" name="acao" value="salvar">Salvar mensagens</button>
+                        </div>
+                    </header>
+
+                    <article class="config-panel ui-card">
+                        <div class="config-panel-head">
+                            <span class="config-panel-eyebrow">Aula</span>
+                            <h2 class="config-panel-title">Lembrete de aula</h2>
+                        </div>
+                        <div class="field">
+                            <label for="lembrete_msg_aula">Texto da mensagem</label>
+                            <textarea id="lembrete_msg_aula" name="lembrete_msg_aula" rows="3">{{ lembrete_msg_aula|default('', true) }}</textarea>
+                            <small class="config-field-hint">Marcadores: <code>{nome}</code>, <code>{titulo}</code>, <code>{quando}</code></small>
+                        </div>
+                    </article>
+
+                    <article class="config-panel ui-card">
+                        <div class="config-panel-head">
+                            <span class="config-panel-eyebrow">Mensalidade</span>
+                            <h2 class="config-panel-title">Lembrete de mensalidade</h2>
+                        </div>
+                        <div class="field">
+                            <label for="lembrete_msg_mensalidade">Texto da mensagem</label>
+                            <textarea id="lembrete_msg_mensalidade" name="lembrete_msg_mensalidade" rows="3">{{ lembrete_msg_mensalidade|default('', true) }}</textarea>
+                            <small class="config-field-hint">
+                                Marcadores: <code>{nome}</code>, <code>{valor}</code>, <code>{vencimento}</code>.
+                                Usada nos lembretes por WhatsApp e tambem na mensagem de cobranca
+                                (pendente/atrasada) enviada pela tela de Financeiro.
+                            </small>
+                        </div>
+                    </article>
+
+                    <article class="config-panel ui-card">
+                        <div class="config-panel-head">
+                            <span class="config-panel-eyebrow">Acesso</span>
+                            <h2 class="config-panel-title">Envio do login do aluno</h2>
+                        </div>
+                        <div class="field">
+                            <label for="lembrete_msg_login">Texto da mensagem</label>
+                            <textarea id="lembrete_msg_login" name="lembrete_msg_login" rows="7">{{ lembrete_msg_login|default('', true) }}</textarea>
+                            <small class="config-field-hint">
+                                Marcadores: <code>{nome}</code>, <code>{email}</code>, <code>{senha}</code>, <code>{site}</code>.
+                                Usada no botao &quot;Login no WhatsApp&quot; da tela de Alunos. Aqui as quebras de linha sao mantidas.
+                            </small>
+                        </div>
+                    </article>
+                </form>
+            </section>
+
+            {% if pode_aprovar_cadastros %}
+            <section class="config-approval-section" id="usuarios" aria-label="Aprovacao de cadastro">
+                <header class="config-approval-header">
+                    <div>
+                        <span class="config-panel-eyebrow">Usuarios</span>
+                        <h2 class="config-panel-title">Aprovacao de cadastro</h2>
+                        <p class="dashboard-subtitle">Analise novos cadastros de Personal Trainer antes de liberar o acesso a plataforma.</p>
+                    </div>
+                    <a class="ui-btn ui-btn-secondary" href="{{ configuracoes_url|default('/configuracoes', true) }}?aba=usuarios&status=pendente#usuarios">Ver pendentes</a>
+                </header>
+
+                <article class="config-panel ui-card">
+                    <div class="config-approval-notice">
+                        <strong>Novo cadastro aguardando aprovacao</strong>
+                        <span>Quando um candidato se cadastra, ele fica pendente e deve ser aprovado em Configuracoes &gt; Usuarios.</span>
+                    </div>
+
+                    {% if candidatos_pendentes %}
+                    <div class="approval-list">
+                        {% for candidato in candidatos_pendentes %}
+                        <div class="approval-row">
+                            <div class="approval-user">
+                                <strong>{{ candidato.nome }}</strong>
+                                <span>{{ candidato.email }}</span>
+                            </div>
+                            <div class="approval-meta">
+                                <span>{{ candidato.tipo_conta }}</span>
+                                <small>Solicitado em {{ candidato.solicitacao_label }}</small>
+                            </div>
+                            <div class="approval-actions">
+                                <form action="{{ url_for('aprovar_usuario_pendente', usuario_id=candidato.id) }}" method="post">
+                                    {% if csrf_token is defined %}
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% endif %}
+                                    <button class="button ui-btn ui-btn-primary" type="submit">Aprovar acesso</button>
+                                </form>
+                                <form action="{{ url_for('rejeitar_usuario_pendente', usuario_id=candidato.id) }}" method="post"
+                                    onsubmit="return confirm('Rejeitar o pedido de cadastro de {{ candidato.nome }}? O personal não terá acesso à plataforma.');">
+                                    {% if csrf_token is defined %}
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% endif %}
+                                    <button class="button button-danger ui-btn ui-btn-secondary" type="submit">Rejeitar</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="config-empty-state">
+                        <strong>Nenhum cadastro pendente</strong>
+                        <span>Novas solicitacoes de Personal Trainer aparecerao aqui para analise.</span>
+                    </div>
+                    {% endif %}
+                </article>
+            </section>
+            {% endif %}
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ treino.nome|default('Execução de Treino', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+    /* ============================================================
+       Tela de execução do treino — cards deslizantes (flashcards)
+       Redesign hifi. Estilos com prefixo .wk- para não colidir com
+       o style.css global do site.
+       ============================================================ */
+    .wk-scope{
+        --wk-bg:#0a0a0a; --wk-card:#111111; --wk-chip:#181818;
+        --wk-line:#1b1b1b; --wk-line-2:#262626;
+        --wk-text:#ffffff; --wk-text-2:#9a9a9a; --wk-text-3:#7d7d7d; --wk-text-4:#5f5f5f;
+        --wk-accent:#FF5A1F; --wk-accent-soft:#5c2d18;
+        --wk-r-card:20px; --wk-r-chip:9px;
+        font-family:Archivo,"Segoe UI",Helvetica,Arial,sans-serif;
+    }
+    /* neutraliza o layout/dashboard global só nesta tela.
+       IMPORTANTE: o style.css global aplica padding-top grande em body.aluno-page
+       (barra/nav do app). Aqui zeramos com !important para não criar faixa preta
+       no topo nem forçar rolagem. */
+    html:has(body.page-wk-treino-execucao){height:100%;overflow:hidden;}
+    body.page-wk-treino-execucao{margin:0!important;padding:0!important;height:100%;background:#050505;-webkit-font-smoothing:antialiased;overflow:hidden;}
+    .wk-scope *{box-sizing:border-box;}
+
+    /* altura: usa a viewport realmente visível (evita barra preta no topo e
+       rolagem em navegadores in-app / iOS). O JS ainda fixa a altura exata. */
+    .wk-app{max-width:430px;margin:0 auto;background:var(--wk-bg);
+        color:var(--wk-text);display:flex;flex-direction:column;overflow:hidden;
+        height:100vh;height:100svh;}
+
+    /* ---------- topo ---------- */
+    .wk-top{display:flex;align-items:center;justify-content:space-between;gap:10px;
+        padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px;border-bottom:1px solid var(--wk-line);}
+    /* o bloco da marca encolhe e corta com reticencias; o cronometro/menu nunca
+       encolhem. Sem isso o topo estoura a largura em telas de 360px: a marca
+       quebrava em 2-3 linhas e o botao de menu ficava fora da tela. */
+    .wk-top-left{flex:1 1 auto;min-width:0;}
+    .wk-brand{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--wk-accent);text-decoration:none;display:block;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .wk-brand-sub{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--wk-text-3);margin-top:2px;text-transform:uppercase;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .wk-top-right{display:flex;align-items:center;gap:10px;position:relative;flex:0 0 auto;}
+    .wk-timer{display:flex;align-items:center;gap:9px;background:#141414;border:1px solid #242424;border-radius:var(--wk-r-chip);padding:8px 11px;cursor:pointer;user-select:none;color:inherit;font:inherit;}
+    .wk-timer:hover{border-color:var(--wk-accent);}
+    .wk-timer-dot{width:8px;height:8px;border-radius:2px;background:#4a4a4a;}
+    .wk-timer.is-running .wk-timer-dot{background:var(--wk-accent);}
+    .wk-timer.is-paused .wk-timer-dot{background:#8a6a2f;}
+    .wk-timer.is-paused .wk-timer-clock{opacity:.62;}
+    .wk-timer-clock{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;}
+    .wk-timer-label{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--wk-accent);border-left:1px solid var(--wk-line-2);padding-left:9px;}
+    /* padding:0 é necessário: o style.css global aplica `padding:0 1.9rem` em
+       todo <button>, o que inflava este botão de 36px para ~62px de largura. */
+    .wk-menu{width:44px;height:44px;padding:0;border:1px solid #2a2a2a;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:none;cursor:pointer;flex:0 0 auto;}
+    .wk-menu:hover{border-color:var(--wk-accent);}
+    .wk-menu i{width:15px;height:1.5px;background:#fff;display:block;}
+    /* dropdown do menu */
+    .wk-dropdown{position:absolute;top:44px;right:0;min-width:210px;background:#141414;border:1px solid var(--wk-line-2);border-radius:12px;padding:6px;display:none;flex-direction:column;gap:2px;z-index:30;box-shadow:0 12px 30px rgba(0,0,0,.5);}
+    .wk-dropdown.is-open{display:flex;}
+    .wk-dropdown button,.wk-dropdown a{display:block;width:100%;text-align:left;background:none;border:0;color:#e9ebef;font:600 13px/1 Archivo,sans-serif;letter-spacing:.02em;padding:11px 12px;border-radius:8px;cursor:pointer;text-decoration:none;}
+    .wk-dropdown button:hover,.wk-dropdown a:hover{background:rgba(255,255,255,.05);}
+    .wk-dropdown .wk-dd-danger{color:var(--wk-accent);}
+    .wk-dropdown form{margin:0;}
+
+    /* ---------- progresso ---------- */
+    .wk-progress{display:flex;align-items:center;gap:12px;padding:12px 20px 10px;}
+    .wk-progress-pos{font-size:11px;font-weight:700;letter-spacing:.14em;white-space:nowrap;}
+    .wk-progress-track{flex:1;height:3px;background:#1d1d1d;border-radius:3px;overflow:hidden;}
+    .wk-progress-fill{height:100%;width:0;background:var(--wk-accent);transition:width .3s ease;}
+    .wk-progress-done{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--wk-text-3);white-space:nowrap;}
+
+    /* ---------- feedback ---------- */
+    .wk-flash{margin:2px 16px 0;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;}
+    .wk-flash-ok{background:rgba(255,90,31,.12);border:1px solid rgba(255,90,31,.35);color:#ffb492;}
+    .wk-flash-err{background:rgba(255,70,70,.12);border:1px solid rgba(255,70,70,.35);color:#ff9d9d;}
+
+    /* ---------- carrossel: 1 card por tela ---------- */
+    .wk-deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+    .wk-deck::-webkit-scrollbar{display:none;}
+    .wk-slide{flex:0 0 100%;scroll-snap-align:center;height:100%;padding:4px 16px 16px;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+    .wk-slide::-webkit-scrollbar{display:none;}
+    .wk-card{height:100%;background:var(--wk-card);border:1px solid #1f1f1f;border-radius:var(--wk-r-card);overflow:hidden;display:flex;flex-direction:column;transition:border-color .25s ease;}
+    .wk-slide.is-active .wk-card{border-color:var(--wk-accent);}
+
+    /* mídia (GIF/vídeo) */
+    /* min-height pequeno: impede o colapso total (bug de flex no iOS) mas
+       deixa o GIF encolher para caber o corpo (séries + rodapé) em telas baixas */
+    .wk-media{position:relative;flex:1 1 auto;min-height:64px;background:#f4f4f4;}
+    .wk-media img,.wk-media video{width:100%;height:100%;object-fit:cover;display:block;}
+    .wk-media-empty{display:flex;height:100%;align-items:center;justify-content:center;color:#9a9a9a;font:600 12px/1.4 monospace;letter-spacing:.08em;text-align:center;padding:20px;}
+    .wk-badge{position:absolute;top:12px;background:rgba(10,10,10,.85);font-size:10px;font-weight:600;letter-spacing:.14em;padding:7px 10px;border-radius:6px;pointer-events:none;}
+    .wk-badge-l{left:12px;color:var(--wk-accent);font-weight:700;}
+    .wk-swipe-arrow{position:absolute;right:10px;top:50%;display:flex;align-items:center;gap:4px;pointer-events:none;animation:wk-nudge 1.9s ease-in-out infinite;}
+    .wk-swipe-arrow span{font-size:52px;font-weight:300;line-height:.7;color:rgba(10,10,10,.14);}
+    .wk-swipe-arrow.on-dark span{color:rgba(255,255,255,.24);}
+    .wk-swipe-arrow span+span{color:rgba(10,10,10,.28);}
+    .wk-swipe-arrow.on-dark span+span{color:rgba(255,255,255,.42);}
+    @keyframes wk-nudge{0%,100%{transform:translateY(-50%) translateX(0);opacity:.75}50%{transform:translateY(-50%) translateX(9px);opacity:1}}
+
+    /* corpo do card */
+    .wk-body{flex:0 0 auto;padding:13px 18px 15px;display:flex;flex-direction:column;gap:11px;}
+    .wk-ex-name{font-size:23px;font-weight:800;line-height:1.03;letter-spacing:-.015em;text-wrap:pretty;margin:0;text-transform:uppercase;}
+    .wk-ex-status{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--wk-text-3);margin-top:5px;}
+    .wk-ex-status.is-done{color:var(--wk-accent);}
+    .wk-numbers{display:flex;align-items:flex-end;gap:14px;}
+    .wk-big{display:flex;align-items:baseline;gap:6px;}
+    .wk-big b{font-size:40px;font-weight:800;line-height:1;letter-spacing:-.02em;}
+    .wk-big b.wk-reps{color:var(--wk-accent);}
+    .wk-big s{font-size:22px;font-weight:600;color:#5c5c5c;text-decoration:none;}
+    .wk-meta{padding-bottom:4px;}
+    .wk-meta-k{font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--wk-text-3);}
+    .wk-meta-v{font-size:12px;font-weight:600;color:var(--wk-text-2);margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;}
+    .wk-meta-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+    .wk-sets{display:flex;gap:7px;flex-wrap:wrap;}
+    .wk-set{flex:1 1 0;min-width:64px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.1em;padding:11px 4px;border-radius:var(--wk-r-chip);cursor:pointer;user-select:none;border:1px solid var(--wk-line-2);background:var(--wk-chip);color:#8b8b8b;font-family:inherit;}
+    .wk-set.is-done{background:var(--wk-accent);border-color:var(--wk-accent);color:#fff;}
+    /* Carga editavel pelo aluno. Desenhada como os chips de serie para
+       ficar obvio que da' para tocar e digitar: `--wk-line-2` (#262626)
+       sobre o card (#111) nao aparece na tela do celular.
+       E' um <input>, entao a regra global de 44px (que so pega `button`)
+       nao infla este controle dentro da linha de meta. */
+    .wk-carga{width:4.8em;min-height:30px;padding:4px 6px;border:1px solid #3d3d3d;border-radius:var(--wk-r-chip);background:var(--wk-chip);color:#fff;font:inherit;text-align:center;}
+    .wk-carga::placeholder{color:#8b8b8b;}
+    .wk-carga:focus{outline:none;border-color:var(--wk-accent);}
+    .wk-carga.is-salvo{border-color:var(--wk-accent);color:var(--wk-accent);}
+    .wk-carga.is-erro{border-color:#c0392b;}
+    /* Guardada no celular, ainda nao subiu: tracejado ambar para nao ser
+       confundido nem com salvo (laranja solido) nem com recusado (vermelho). */
+    .wk-carga.is-pendente{border-style:dashed;border-color:#d99a12;color:#e8b53a;}
+    /* Series x reps editaveis: continuam com cara de numero grande, so ganham
+       um sublinhado tracejado para mostrar que da' para tocar e trocar. */
+    .wk-num{width:1.7em;padding:0 0 2px;margin:0;border:0;border-bottom:2px dashed #3d3d3d;border-radius:0;background:transparent;color:#fff;
+        font-family:inherit;font-size:40px;font-weight:800;line-height:1;letter-spacing:-.02em;text-align:center;-moz-appearance:textfield;appearance:textfield;}
+    .wk-num::-webkit-outer-spin-button,.wk-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+    .wk-num.wk-reps{color:var(--wk-accent);width:2.2em;}
+    .wk-num::placeholder{color:#5c5c5c;}
+    .wk-num:focus{outline:none;border-bottom-color:var(--wk-accent);}
+    .wk-num.is-salvo{border-bottom-style:solid;border-bottom-color:var(--wk-accent);}
+    .wk-num.is-erro{border-bottom-style:solid;border-bottom-color:#c0392b;}
+    .wk-num.is-pendente{border-bottom-color:#d99a12;}
+    .wk-edit-hint{color:var(--wk-text-4);letter-spacing:.08em;}
+    .wk-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1d1d1d;padding-top:11px;gap:10px;}
+    .wk-link{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--wk-accent);text-decoration:none;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;}
+    .wk-link:hover{color:#ff8153;}
+    .wk-hint{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--wk-text-4);white-space:nowrap;}
+    /* botão que finaliza o treino (aparece no último exercício) */
+    .wk-finish-form{margin:0;}
+    .wk-finish{background:var(--wk-accent);color:#fff;border:0;border-radius:var(--wk-r-chip);
+        padding:12px 18px;font:800 12px/1 Archivo,sans-serif;letter-spacing:.08em;cursor:pointer;white-space:nowrap;}
+    .wk-finish:hover{background:#ff6a33;color:#fff;}
+
+    .wk-empty-card{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;color:var(--wk-text-2);padding:24px;font-size:14px;}
+
+    /* ---------- dots ---------- */
+    /* ATENCAO: min-width/min-height:0 sao obrigatorios aqui. O style.css global
+       aplica min-height/min-width de 44px em TODO <button> abaixo de 760px
+       (regra de area tocavel de 44x44). Como min-* vence width/height
+       independente de especificidade, sem esta linha cada dot vira um quadrado
+       de 44px: com 14 exercicios eles quebram em 3 fileiras, comem ~165px de
+       altura e cortam o rodape do card (series + FIM DO TREINO).
+       Sem flex-wrap: com muitos exercicios a fileira rola no lugar de quebrar. */
+    .wk-dots{display:flex;justify-content:center;align-items:center;gap:5px;padding:12px 20px 10px;
+        flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+    .wk-dots::-webkit-scrollbar{display:none;}
+    .wk-dot{flex:0 0 auto;width:5px;height:5px;min-width:0;min-height:0;border-radius:3px;
+        background:#242424;border:0;padding:0;cursor:pointer;transition:width .25s ease,background-color .25s ease;}
+    .wk-dot.is-done{background:var(--wk-accent-soft);}
+    .wk-dot.is-active{width:18px;background:var(--wk-accent);}
+
+    /* ---------- nav inferior ---------- */
+    .wk-nav{border-top:1px solid var(--wk-line);padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+    .wk-nav a{text-align:center;border:1px solid var(--wk-line-2);border-radius:8px;padding:14px 0;font-size:12px;font-weight:700;letter-spacing:.08em;color:#c9c9c9;text-decoration:none;}
+    .wk-nav a:hover{border-color:#3a3a3a;color:#fff;}
+    .wk-nav a.is-active{background:var(--wk-accent);border-color:var(--wk-accent);color:#fff;}
+
+    /* telas estreitas (360-400px): compacta o cronometro para sobrar largura
+       para o nome do treino sem cortar o botao de menu. */
+    @media (max-width:420px){
+        .wk-top{padding-left:14px;padding-right:14px;}
+        .wk-brand{font-size:11px;letter-spacing:.08em;}
+        .wk-brand-sub{font-size:10px;letter-spacing:.06em;}
+        .wk-timer{padding:7px 9px;gap:7px;}
+        .wk-timer-clock{font-size:14px;}
+        .wk-timer-label{font-size:9px;padding-left:7px;letter-spacing:.06em;}
+        /* com o treino em andamento o ponto laranja ja comunica o estado, entao
+           o texto sai do fluxo (continua legivel por leitor de tela) e sobra
+           largura para o nome do treino. Parado, o "INICIAR" fica visivel
+           porque e' a chamada para acao. */
+        .wk-timer.is-running .wk-timer-label{
+            position:absolute;width:1px;height:1px;padding:0;border:0;
+            overflow:hidden;white-space:nowrap;clip-path:inset(50%);
+        }
+    }
+
+    @media (min-width:720px){
+        .wk-app{border-left:1px solid var(--wk-line);border-right:1px solid var(--wk-line);}
+    }
+    </style>
+    {% include '_pwa_head.html' %}
+</head>
+<body class="aluno-page page-wk-treino-execucao">
+    {% set lista_exercicios = exercicios|default([], true) %}
+    {% set total_ex = lista_exercicios|length %}
+    {% set treino_id = treino_id|default(treino.id|default('', true), true) %}
+    {% set concluir_treino_destino = concluir_treino_destino|default(concluir_treino_url|default('#', true), true) %}
+    {% set iniciar_treino_destino = iniciar_treino_url|default('#', true) %}
+    {% set registrar_serie_destino = registrar_serie_destino|default(registrar_serie_url|default('', true), true) %}
+    {% set desmarcar_serie_destino = desmarcar_serie_destino|default('', true) %}
+    {% set token = (csrf_token if csrf_token is string else csrf_token()) if csrf_token is defined else '' %}
+
+    <div class="wk-scope">
+    <div class="wk-app"
+         data-elapsed="{{ execucao_elapsed|default(0, true) }}"
+         data-iniciado="{{ '1' if treino_iniciado else '0' }}"
+         data-running="{{ '1' if treino_rodando else '0' }}"
+         data-cronometro-url="{{ cronometro_url|default('', true) }}"
+         data-iniciar-url="{{ iniciar_treino_destino }}"
+         data-registrar-url="{{ registrar_serie_destino }}"
+         data-desmarcar-url="{{ desmarcar_serie_destino }}"
+         data-carga-url="{{ atualizar_carga_url|default('', true) }}"
+         data-series-url="{{ atualizar_series_url|default('', true) }}"
+         data-csrf="{{ token }}">
+
+        <!-- ---------- topo ---------- -->
+        <header class="wk-top">
+            <div class="wk-top-left">
+                <a class="wk-brand" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">{{ marca_nome|default('CONFIE PERSONAL', true)|upper }}</a>
+                <div class="wk-brand-sub">{{ treino.nome|default('Treino', true) }}{% if treino.grupo_muscular %} · {{ treino.grupo_muscular }}{% endif %}</div>
+            </div>
+            <div class="wk-top-right">
+                {# `|default(x, true)` do Jinja troca valores FALSY: com o treino
+                   PAUSADO (treino_rodando = False) a tela voltava dizendo "EM
+                   ANDAMENTO" depois de recarregar, e o tempo da pausa sumia. #}
+                {% set treino_rodando_agora = true if treino_rodando else false %}
+                <button class="wk-timer {% if treino_rodando_agora %}is-running{% endif %}{% if treino_iniciado and not treino_rodando_agora %} is-paused{% endif %}"
+                        id="wk-timer" type="button"
+                        title="Toque para pausar ou retomar o cronômetro"
+                        aria-label="Cronômetro do treino: toque para pausar ou retomar">
+                    <span class="wk-timer-dot"></span>
+                    <span class="wk-timer-clock" id="wk-clock">00:00</span>
+                    <span class="wk-timer-label" id="wk-timer-label">{% if treino_rodando_agora %}EM ANDAMENTO{% elif treino_iniciado %}PAUSADO{% else %}INICIAR{% endif %}</span>
+                </button>
+                <button class="wk-menu" id="wk-menu-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button>
+                <div class="wk-dropdown" id="wk-menu">
+                    {% if treino_iniciado %}
+                    <button type="button" id="wk-menu-cronometro">{% if treino_rodando_agora %}Pausar cronômetro{% else %}Retomar cronômetro{% endif %}</button>
+                    {% endif %}
+                    {% if treino_iniciado %}
+                    <form action="{{ concluir_treino_destino }}" method="post" onsubmit="return confirm('Concluir este treino agora?');">
+                        <input type="hidden" name="csrf_token" value="{{ token }}">
+                        <input type="hidden" name="aluno_id" value="{{ aluno_id|default('', true) }}">
+                        <input type="hidden" name="treino_id" value="{{ treino_id }}">
+                        <button class="wk-dd-danger" type="submit">Concluir treino</button>
+                    </form>
+                    {% else %}
+                    <form action="{{ iniciar_treino_destino }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{ token }}">
+                        <button class="wk-dd-danger" type="submit" {% if not treino_id %}disabled{% endif %}>Iniciar treino</button>
+                    </form>
+                    {% endif %}
+                    <a href="{{ aluno_treinos_url|default(retorno_treinos_destino|default('/aluno/treinos', true), true) }}">Voltar para Meus Treinos</a>
+                    <a href="{{ home_url|default(url_for('index'), true) }}">Sair</a>
+                </div>
+            </div>
+        </header>
+
+        <!-- ---------- progresso ---------- -->
+        <div class="wk-progress">
+            <div class="wk-progress-pos" id="wk-pos">{{ 1 if total_ex else 0 }}/{{ total_ex }}</div>
+            <div class="wk-progress-track"><div class="wk-progress-fill" id="wk-fill"></div></div>
+            <div class="wk-progress-done" id="wk-done">0/{{ total_ex }} OK</div>
+        </div>
+
+        {% if sucesso %}<div class="wk-flash wk-flash-ok">{{ sucesso }}</div>{% endif %}
+        {% if erro %}<div class="wk-flash wk-flash-err">{{ erro }}</div>{% endif %}
+
+        <!-- ---------- carrossel ---------- -->
+        <div class="wk-deck" id="wk-deck">
+            {% for exercicio in lista_exercicios %}
+                {% set series_n = exercicio.series|int(0) %}
+                {% if series_n < 1 %}{% set series_n = 1 %}{% endif %}
+                {% set ex_concluido = (exercicio.status_classe == 'concluido') %}
+                {% set video_url = exercicio.video_url|default('', true) %}
+                {% set imagem_url = exercicio.imagem_url|default('', true) %}
+                {% set video_direto = video_url and (video_url|lower).rsplit('?',1)[0].endswith(('.mp4','.webm','.ogg')) %}
+                <div class="wk-slide{% if loop.first %} is-active{% endif %}"
+                     data-ex-id="{{ exercicio.id }}"
+                     data-series="{{ series_n }}"
+                     data-concluido="{{ '1' if ex_concluido else '0' }}">
+                    <article class="wk-card">
+                        <div class="wk-media">
+                            {% if video_direto %}
+                                <video src="{{ video_url }}" autoplay muted loop playsinline></video>
+                            {% elif imagem_url %}
+                                <img src="{{ imagem_url }}" alt="{{ exercicio.nome|default('Exercício', true) }}" loading="lazy">
+                            {% else %}
+                                <div class="wk-media-empty">GIF / VÍDEO<br>{{ exercicio.nome|default('Exercício', true)|upper }}</div>
+                            {% endif %}
+                            <div class="wk-badge wk-badge-l">EXERCÍCIO {{ '%02d'|format(loop.index) }}</div>
+                            <div class="wk-swipe-arrow{% if video_direto or imagem_url %} on-dark{% endif %}"><span>&rsaquo;</span><span>&rsaquo;</span></div>
+                        </div>
+                        <div class="wk-body">
+                            <div>
+                                <h2 class="wk-ex-name">{{ exercicio.nome|default('Exercício', true) }}</h2>
+                                <div class="wk-ex-status{% if ex_concluido %} is-done{% endif %}">
+                                    {% if ex_concluido %}CONCLUÍDO ✓{% else %}TOQUE NAS SÉRIES AO CONCLUIR{% endif %}
+                                </div>
+                            </div>
+                            <div class="wk-numbers">
+                                <div class="wk-big">
+                                    {% if atualizar_series_url %}
+                                    <input class="wk-num" type="number" inputmode="numeric" min="1" max="20" step="1"
+                                           value="{{ series_n }}" data-campo="series" data-ex-id="{{ exercicio.id }}"
+                                           aria-label="Séries de {{ exercicio.nome|default('exercício', true) }} — toque para alterar">
+                                    <s>×</s>
+                                    <input class="wk-num wk-reps" type="number" inputmode="numeric" min="1" max="100" step="1"
+                                           value="{{ exercicio.repeticoes|default('', true) }}" placeholder="-" data-campo="repeticoes" data-ex-id="{{ exercicio.id }}"
+                                           aria-label="Repetições de {{ exercicio.nome|default('exercício', true) }} — toque para alterar">
+                                    {% else %}
+                                    <b>{{ series_n }}</b><s>×</s><b class="wk-reps">{{ exercicio.repeticoes|default('-', true) }}</b>
+                                    {% endif %}
+                                </div>
+                                <div class="wk-meta">
+                                    <div class="wk-meta-k">SÉRIES × REPS{% if atualizar_series_url %} <span class="wk-edit-hint">· TOQUE P/ EDITAR</span>{% endif %}</div>
+                                    <div class="wk-meta-v">
+                                        <span class="wk-meta-item">CARGA
+                                            <input class="wk-carga" type="text" inputmode="decimal" maxlength="40"
+                                                   value="{{ exercicio.carga|default('', true) }}" placeholder="—"
+                                                   data-ex-id="{{ exercicio.id }}"
+                                                   aria-label="Carga de {{ exercicio.nome|default('exercício', true) }} — toque para alterar">
+                                        </span>
+                                        <span class="wk-meta-item">DESCANSO {{ exercicio.descanso|default('-', true) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="wk-sets">
+                                {% for s in range(series_n) %}
+                                <button class="wk-set{% if ex_concluido %} is-done{% endif %}" type="button" data-set="{{ s + 1 }}">SÉRIE {{ s + 1 }}</button>
+                                {% endfor %}
+                            </div>
+                            <div class="wk-foot">
+                                {% if video_url or imagem_url %}
+                                <button type="button" class="wk-link treinos-execution-trigger"
+                                        data-execution-title="{{ exercicio.nome|default('Exercício', true) }}"
+                                        data-execution-image="{{ imagem_url }}"
+                                        data-execution-video="{{ video_url }}">VER EXECUÇÃO ↗</button>
+                                {% else %}<span></span>{% endif %}
+                                {% if loop.last %}
+                                    {% if concluir_treino_destino and concluir_treino_destino != '#' %}
+                                    <form class="wk-finish-form" action="{{ concluir_treino_destino }}" method="post" onsubmit="return confirm('Concluir este treino agora?');">
+                                        <input type="hidden" name="csrf_token" value="{{ token }}">
+                                        <input type="hidden" name="aluno_id" value="{{ aluno_id|default('', true) }}">
+                                        <input type="hidden" name="treino_id" value="{{ treino_id }}">
+                                        <button type="submit" class="wk-finish">FIM DO TREINO ✓</button>
+                                    </form>
+                                    {% else %}
+                                    <span class="wk-hint">FIM DO TREINO</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="wk-hint">ARRASTE →</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            {% else %}
+                <div class="wk-slide is-active">
+                    <article class="wk-card"><div class="wk-empty-card">Nenhum exercício cadastrado para este treino.</div></article>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- ---------- dots ---------- -->
+        <div class="wk-dots no-touch-target" id="wk-dots"></div>
+
+        <!-- ---------- nav inferior ---------- -->
+        <nav class="wk-nav">
+            <a href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">DASHBOARD</a>
+            <a href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}" class="is-active">MEU TREINO</a>
+            <a href="{{ aluno_agenda_url|default('/aluno/agenda', true) }}">AGENDAR AULA</a>
+        </nav>
+    </div>
+    </div>
+
+    {% include "_execucao_exercicio_modal.html" %}
+    <script>
+    (function () {
+        document.body.classList.add('page-wk-treino-execucao');
+
+        var app   = document.getElementById('wk-app') || document.querySelector('.wk-app');
+        var deck  = document.getElementById('wk-deck');
+        if (!app || !deck) return;
+
+        // ---------- altura exata da viewport visível ----------
+        // Fixa a altura do app na área realmente visível para eliminar a
+        // barra preta no topo e a rolagem em navegadores in-app / iOS.
+        function ajustarAltura() {
+            var vv = window.visualViewport;
+            var h = (vv && vv.height) ? vv.height : window.innerHeight;
+            if (h) app.style.height = Math.round(h) + 'px';
+        }
+        ajustarAltura();
+        window.addEventListener('resize', ajustarAltura);
+        window.addEventListener('orientationchange', function () { setTimeout(ajustarAltura, 200); });
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustarAltura);
+
+        var slides = Array.prototype.slice.call(deck.querySelectorAll('.wk-slide'));
+        var total  = slides.length;
+        var dotsEl = document.getElementById('wk-dots');
+        var posEl  = document.getElementById('wk-pos');
+        var doneEl = document.getElementById('wk-done');
+        var fillEl = document.getElementById('wk-fill');
+
+        var AUTO_AVANCAR = true;
+        var idx = 0;
+
+        // séries feitas por exercício (estado do cliente para a UI)
+        var feitas = slides.map(function (sl) {
+            var n = parseInt(sl.getAttribute('data-series') || '1', 10) || 1;
+            return sl.getAttribute('data-concluido') === '1' ? n : 0;
+        });
+        var seriesTotal = slides.map(function (sl) {
+            return parseInt(sl.getAttribute('data-series') || '1', 10) || 1;
+        });
+        // marca se o exercício já está sincronizado como "concluído" no servidor
+        var syncConcluido = slides.map(function (sl) {
+            return sl.getAttribute('data-concluido') === '1';
+        });
+
+        // ---------- backend ----------
+        var iniciarUrl   = app.getAttribute('data-iniciar-url')   || '';
+        var registrarUrl = app.getAttribute('data-registrar-url') || '';
+        var desmarcarUrl = app.getAttribute('data-desmarcar-url') || '';
+        var csrf         = app.getAttribute('data-csrf')          || '';
+        // "o servidor ja sabe que este treino comecou?" -- e data-iniciado, nao
+        // data-running: num treino pausado, data-running e 0 e ler dele fazia o
+        // proximo toque numa serie disparar /iniciar de novo, zerando o acumulado.
+        var serverIniciado = app.getAttribute('data-iniciado') === '1';
+
+        function postForm(url, dados) {
+            if (!url) return;
+            var body = new URLSearchParams();
+            body.append('csrf_token', csrf);
+            Object.keys(dados || {}).forEach(function (k) { body.append(k, dados[k]); });
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch' },
+                body: body.toString(),
+                credentials: 'same-origin',
+                redirect: 'manual'
+            }).catch(function () {});
+        }
+
+        function garantirInicioServidor() {
+            if (!serverIniciado && iniciarUrl) {
+                serverIniciado = true;
+                postForm(iniciarUrl, {});
+            }
+        }
+
+        // ---------- render de estado (sem recriar o DOM) ----------
+        function pintarSlide(i) {
+            var sl = slides[i];
+            var d = feitas[i], n = seriesTotal[i], full = d >= n;
+            var sets = sl.querySelectorAll('.wk-set');
+            for (var k = 0; k < sets.length; k++) {
+                sets[k].classList.toggle('is-done', k < d);
+            }
+            var status = sl.querySelector('.wk-ex-status');
+            if (status) {
+                if (full) { status.textContent = 'CONCLUÍDO ✓'; status.classList.add('is-done'); }
+                else if (d > 0) { status.textContent = d + ' DE ' + n + ' SÉRIES FEITAS'; status.classList.remove('is-done'); }
+                else { status.textContent = 'TOQUE NAS SÉRIES AO CONCLUIR'; status.classList.remove('is-done'); }
+            }
+        }
+
+        function atualizarBarra() {
+            var ok = 0;
+            for (var i = 0; i < total; i++) if (feitas[i] >= seriesTotal[i]) ok++;
+            if (posEl)  posEl.textContent  = (total ? (idx + 1) : 0) + '/' + total;
+            if (doneEl) doneEl.textContent = ok + '/' + total + ' OK';
+            if (fillEl) fillEl.style.width = (total ? Math.round(ok / total * 100) : 0) + '%';
+        }
+
+        function atualizarAtivo() {
+            for (var i = 0; i < total; i++) slides[i].classList.toggle('is-active', i === idx);
+            if (!dotsEl) return;
+            var dots = dotsEl.querySelectorAll('.wk-dot');
+            for (var j = 0; j < dots.length; j++) {
+                dots[j].classList.toggle('is-active', j === idx);
+                dots[j].classList.toggle('is-done', feitas[j] >= seriesTotal[j]);
+            }
+        }
+
+        // ---------- dots ----------
+        if (dotsEl && total) {
+            var html = '';
+            for (var i = 0; i < total; i++) {
+                html += '<button class="wk-dot' + (i === 0 ? ' is-active' : '') + (feitas[i] >= seriesTotal[i] ? ' is-done' : '') + '" type="button" data-go="' + i + '"></button>';
+            }
+            dotsEl.innerHTML = html;
+            dotsEl.addEventListener('click', function (e) {
+                var b = e.target.closest('.wk-dot'); if (b) irPara(+b.getAttribute('data-go'));
+            });
+        }
+
+        function irPara(i) {
+            idx = Math.max(0, Math.min(total - 1, i));
+            deck.scrollTo({ left: idx * deck.clientWidth, behavior: 'smooth' });
+            atualizarAtivo();
+            atualizarBarra();
+        }
+
+        // ---------- marcar série (cumulativo) ----------
+        deck.addEventListener('click', function (e) {
+            var b = e.target.closest('.wk-set'); if (!b) return;
+            var sl = b.closest('.wk-slide'); var i = slides.indexOf(sl);
+            if (i < 0) return;
+            var nAntes = feitas[i];
+            var n = +b.getAttribute('data-set');
+            feitas[i] = (feitas[i] === n) ? n - 1 : n;
+
+            // cronômetro começa junto com o treino
+            if (feitas.some(function (v) { return v > 0; })) { garantirInicioServidor(); iniciarTimerSeNecessario(); }
+
+            var full = feitas[i] >= seriesTotal[i];
+            var exId = sl.getAttribute('data-ex-id');
+            // sincroniza com o backend só na fronteira de "concluído"
+            if (full && !syncConcluido[i]) { syncConcluido[i] = true; postForm(registrarUrl, { exercicio_id: exId }); }
+            else if (!full && syncConcluido[i]) { syncConcluido[i] = false; postForm(desmarcarUrl, { exercicio_id: exId }); }
+
+            pintarSlide(i);
+            atualizarAtivo();
+            atualizarBarra();
+
+            if (AUTO_AVANCAR && full && nAntes < seriesTotal[i] && i < total - 1) {
+                setTimeout(function () { irPara(i + 1); }, 420);
+            }
+        });
+
+        // ---------- carga e séries × reps editadas pelo aluno ----------
+        // Carga e séries/reps ficam na mesma linha de tb_treino que o personal
+        // le, entao salvar aqui e' o que faz a alteracao aparecer no treino do
+        // personal.
+        //
+        // Academia costuma ter sinal ruim. Antes, uma falha de rede so pintava a
+        // borda de vermelho: o aluno concluia o treino e a alteracao se perdia.
+        // Agora o que nao sobe fica guardado no proprio celular e e' reenviado
+        // quando a conexao volta, ao concluir o treino, ou na proxima vez que ele
+        // abre a tela. Regravar o mesmo valor e' idempotente, entao repetir nao
+        // faz mal.
+        var cargaUrl = app.getAttribute('data-carga-url') || '';
+        var seriesUrl = app.getAttribute('data-series-url') || '';
+        var FILA_CARGAS = 'confie.cargas.pendentes';
+        var FILA_LIMITE = 50;
+        var reenvioTimer = null;
+
+        function lerFila() {
+            try {
+                var bruto = window.localStorage.getItem(FILA_CARGAS);
+                var dados = bruto ? JSON.parse(bruto) : null;
+                return (dados && typeof dados === 'object') ? dados : {};
+            } catch (erro) {
+                // localStorage bloqueado (aba anonima, cota cheia): segue sem fila.
+                return {};
+            }
+        }
+
+        function gravarFila(fila) {
+            try {
+                window.localStorage.setItem(FILA_CARGAS, JSON.stringify(fila));
+            } catch (erro) {
+                // Sem espaco/permissao: a fila apenas nao sobrevive ao recarregar.
+            }
+        }
+
+        function chaveFila(url, exId) { return url + '|' + exId; }
+
+        // Itens antigos da fila so tinham `carga`; os novos levam `dados`.
+        function dadosDoItem(item) {
+            return item.dados || { carga: item.carga };
+        }
+
+        function enfileirar(url, exId, dados) {
+            var fila = lerFila();
+            var chave = chaveFila(url, exId);
+            var chaves = Object.keys(fila);
+            // Editar o mesmo exercicio de novo substitui a pendencia, nao acumula.
+            if (chaves.length >= FILA_LIMITE && !fila[chave]) {
+                delete fila[chaves[0]];
+            }
+            fila[chave] = { url: url, exercicio_id: exId, dados: dados };
+            gravarFila(fila);
+        }
+
+        function desenfileirar(url, exId) {
+            var fila = lerFila();
+            delete fila[chaveFila(url, exId)];
+            gravarFila(fila);
+        }
+
+        function temPendencia() { return Object.keys(lerFila()).length > 0; }
+
+        // Devolve 'ok' (gravado), 'recusado' (o servidor respondeu que nao da --
+        // insistir nao adianta) ou 'pendente' (nao chegou la -- vale repetir).
+        function enviarAlteracao(url, exId, dados) {
+            var corpo = new URLSearchParams();
+            corpo.append('csrf_token', csrf);
+            corpo.append('exercicio_id', exId);
+            Object.keys(dados || {}).forEach(function (k) { corpo.append(k, dados[k]); });
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'fetch' },
+                body: corpo.toString(),
+                credentials: 'same-origin'
+            }).then(function (resposta) {
+                // 5xx e' tropeco temporario do servidor, nao recusa do pedido.
+                if (resposta.status >= 500) return { estado: 'pendente' };
+                return resposta.json().then(function (json) {
+                    if (json && json.ok) return { estado: 'ok', dados: json };
+                    return { estado: 'recusado', erro: (json && json.erro) || '' };
+                }, function () {
+                    return { estado: 'recusado', erro: '' };
+                });
+            }, function () {
+                // fetch rejeitou: offline, DNS, timeout. O pedido nao saiu.
+                return { estado: 'pendente' };
+            });
+        }
+
+        function pintarCampo(input, estado) {
+            input.classList.remove('is-salvo');
+            input.classList.remove('is-erro');
+            input.classList.remove('is-pendente');
+            if (estado) input.classList.add(estado);
+        }
+
+        // Campos da tela que correspondem a uma pendencia. Pendencia de outro
+        // treino nao tem campo nesta tela: sobe calada.
+        function camposDoExercicio(url, exId) {
+            if (url === cargaUrl) {
+                return [].slice.call(deck.querySelectorAll('.wk-carga[data-ex-id="' + exId + '"]'));
+            }
+            if (url === seriesUrl) {
+                return [].slice.call(deck.querySelectorAll('.wk-num[data-ex-id="' + exId + '"]'));
+            }
+            return [];
+        }
+
+        // Troca a quantidade de chips de série do card sem recarregar a tela.
+        function aplicarSeries(exId, n) {
+            var i = -1;
+            for (var k = 0; k < slides.length; k++) if (slides[k].getAttribute('data-ex-id') === exId) i = k;
+            if (i < 0 || !(n >= 1)) return;
+            var sl = slides[i];
+            sl.setAttribute('data-series', String(n));
+            seriesTotal[i] = n;
+            if (feitas[i] > n) feitas[i] = n;
+            var setsEl = sl.querySelector('.wk-sets');
+            if (setsEl && setsEl.querySelectorAll('.wk-set').length !== n) {
+                var html = '';
+                for (var s = 1; s <= n; s++) html += '<button class="wk-set" type="button" data-set="' + s + '">SÉRIE ' + s + '</button>';
+                setsEl.innerHTML = html;
+            }
+            // Mudou o total: o exercicio pode ter passado (ou deixado) de estar
+            // completo -- mantem o servidor alinhado com o que a tela mostra.
+            var full = feitas[i] >= n;
+            if (full && feitas[i] > 0 && !syncConcluido[i]) { syncConcluido[i] = true; postForm(registrarUrl, { exercicio_id: exId }); }
+            else if (!full && syncConcluido[i]) { syncConcluido[i] = false; postForm(desmarcarUrl, { exercicio_id: exId }); }
+            pintarSlide(i);
+            atualizarAtivo();
+            atualizarBarra();
+        }
+
+        function aplicarResultado(url, exId, dadosEnviados, resultado) {
+            var campos = camposDoExercicio(url, exId);
+            if (resultado.estado === 'pendente') {
+                enfileirar(url, exId, dadosEnviados);
+                campos.forEach(function (input) {
+                    pintarCampo(input, 'is-pendente');
+                    input.setAttribute('title', 'Sem conexao agora. A alteracao fica guardada no celular e sobe sozinha.');
+                });
+                agendarReenvio();
+                return;
+            }
+            desenfileirar(url, exId);
+            if (resultado.estado === 'ok') {
+                var resposta = resultado.dados || {};
+                campos.forEach(function (input) {
+                    // Mostra o valor ja normalizado pelo servidor.
+                    var campo = input.getAttribute('data-campo') || 'carga';
+                    if (resposta[campo] !== undefined) input.value = resposta[campo];
+                    input.removeAttribute('title');
+                    pintarCampo(input, 'is-salvo');
+                    setTimeout(function () { input.classList.remove('is-salvo'); }, 1400);
+                });
+                if (url === seriesUrl && resposta.series) aplicarSeries(exId, parseInt(resposta.series, 10));
+            } else {
+                campos.forEach(function (input) {
+                    pintarCampo(input, 'is-erro');
+                    input.setAttribute('title', resultado.erro || 'Nao foi possivel salvar esta alteracao.');
+                });
+            }
+        }
+
+        function salvar(url, exId, dados) {
+            camposDoExercicio(url, exId).forEach(function (input) { pintarCampo(input, null); });
+            return enviarAlteracao(url, exId, dados).then(function (resultado) {
+                aplicarResultado(url, exId, dados, resultado);
+                return resultado.estado;
+            });
+        }
+
+        function salvarSeries(exId) {
+            var campos = camposDoExercicio(seriesUrl, exId);
+            var dados = {};
+            campos.forEach(function (input) { dados[input.getAttribute('data-campo')] = input.value; });
+            var s = parseInt(dados.series, 10), r = parseInt(dados.repeticoes, 10);
+            // Reps ainda em branco (exercicio sem reps cadastradas): espera o
+            // aluno preencher em vez de mandar um pedido que vai ser recusado.
+            if (!(s >= 1 && s <= 20) || !(r >= 1 && r <= 100)) {
+                campos.forEach(function (input) {
+                    var v = parseInt(input.value, 10);
+                    var max = input.getAttribute('data-campo') === 'series' ? 20 : 100;
+                    var invalido = input.value !== '' && !(v >= 1 && v <= max);
+                    pintarCampo(input, invalido ? 'is-erro' : null);
+                    if (invalido) input.setAttribute('title', 'Use de 1 a ' + max + '.');
+                });
+                return;
+            }
+            // Os chips de série mudam na hora; o servidor confirma depois.
+            aplicarSeries(exId, s);
+            salvar(seriesUrl, exId, dados);
+        }
+
+        function reenviarPendentes() {
+            var fila = lerFila();
+            var chaves = Object.keys(fila);
+            if (!chaves.length) { pararReenvio(); return Promise.resolve(); }
+            var envios = chaves.map(function (chave) {
+                var item = fila[chave];
+                var dados = dadosDoItem(item);
+                return enviarAlteracao(item.url, item.exercicio_id, dados).then(function (resultado) {
+                    aplicarResultado(item.url, item.exercicio_id, dados, resultado);
+                });
+            });
+            return Promise.all(envios).then(function () {
+                if (!temPendencia()) pararReenvio();
+            });
+        }
+
+        function agendarReenvio() {
+            // O evento "online" nao cobre tudo: no celular a conexao costuma
+            // voltar ruim antes de voltar boa, e ai o fetch falha de novo sem
+            // disparar evento nenhum. O timer some quando a fila esvazia.
+            if (reenvioTimer) return;
+            reenvioTimer = setInterval(reenviarPendentes, 20000);
+        }
+
+        function pararReenvio() {
+            if (!reenvioTimer) return;
+            clearInterval(reenvioTimer);
+            reenvioTimer = null;
+        }
+
+        function restaurarPendentes() {
+            var fila = lerFila();
+            Object.keys(fila).forEach(function (chave) {
+                var item = fila[chave];
+                var dados = dadosDoItem(item);
+                var campos = camposDoExercicio(item.url, item.exercicio_id);
+                if (!campos.length) return;
+                // O valor guardado no celular e' mais novo que o que veio do banco.
+                campos.forEach(function (campo) {
+                    var nome = campo.getAttribute('data-campo') || 'carga';
+                    if (dados[nome] !== undefined) campo.value = dados[nome];
+                    pintarCampo(campo, 'is-pendente');
+                    campo.setAttribute('title', 'Alteracao guardada no celular; sobe assim que houver conexao.');
+                });
+                if (item.url === seriesUrl) aplicarSeries(item.exercicio_id, parseInt(dados.series, 10));
+            });
+        }
+
+        if (cargaUrl || seriesUrl) {
+            deck.addEventListener('change', function (e) {
+                var alvo = e.target;
+                if (!alvo || !alvo.classList) return;
+                if (cargaUrl && alvo.classList.contains('wk-carga')) {
+                    salvar(cargaUrl, alvo.getAttribute('data-ex-id') || '', { carga: alvo.value });
+                } else if (seriesUrl && alvo.classList.contains('wk-num')) {
+                    salvarSeries(alvo.getAttribute('data-ex-id') || '');
+                }
+            });
+            // Enter no teclado do celular fecha o campo (dispara o change).
+            deck.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('wk-num')) e.target.blur();
+            });
+
+            restaurarPendentes();
+            reenviarPendentes();
+            if (temPendencia()) agendarReenvio();
+
+            window.addEventListener('online', function () { reenviarPendentes(); });
+
+            // Concluir o treino e' a ultima chance de subir o que ficou para tras.
+            var formFim = document.querySelector('.wk-finish-form');
+            if (formFim) {
+                var fimLiberado = false;
+                formFim.addEventListener('submit', function (e) {
+                    // O confirm() do proprio formulario ja pode ter cancelado o
+                    // envio. Sem esta guarda, o submit() la embaixo concluiria o
+                    // treino mesmo depois de o aluno responder "nao".
+                    if (e.defaultPrevented || fimLiberado) return;
+                    if (!temPendencia()) return;
+                    e.preventDefault();
+                    var seguir = function () {
+                        if (fimLiberado) return;
+                        fimLiberado = true;
+                        formFim.submit();
+                    };
+                    // Rede lenta nao pode prender o aluno na tela: conclui assim
+                    // mesmo, e o que faltar sobe na proxima abertura.
+                    setTimeout(seguir, 4000);
+                    reenviarPendentes().then(seguir, seguir);
+                });
+            }
+        }
+
+        // ---------- scroll -> índice ativo ----------
+        var raf;
+        deck.addEventListener('scroll', function () {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(function () {
+                var n = Math.round(deck.scrollLeft / deck.clientWidth);
+                if (n !== idx && n >= 0 && n < total) { idx = n; atualizarAtivo(); atualizarBarra(); }
+            });
+        });
+        // teclado (desktop)
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowRight') irPara(idx + 1);
+            else if (e.key === 'ArrowLeft') irPara(idx - 1);
+        });
+
+        // ---------- cronômetro ----------
+        // O tempo NÃO é contado somando +1 por segundo: todo navegador de celular
+        // congela o setInterval quando a aba perde o foco (tela apagada, troca de
+        // app, abrir o vídeo da execução), e o cronômetro "pausava sozinho" na
+        // troca de exercício. Aqui o tempo sai sempre do relógio: `base` é o que
+        // já correu e `ancora` é o instante em que o trecho atual começou.
+        var clockEl = document.getElementById('wk-clock');
+        var labelEl = document.getElementById('wk-timer-label');
+        var timerEl = document.getElementById('wk-timer');
+        var cronometroUrl = app.getAttribute('data-cronometro-url') || '';
+        var base = parseInt(app.getAttribute('data-elapsed') || '0', 10) || 0;
+        var iniciado = app.getAttribute('data-iniciado') === '1';
+        var running = app.getAttribute('data-running') === '1';
+        var ancora = Date.now();
+
+        function segundos() {
+            return running ? base + Math.floor((Date.now() - ancora) / 1000) : base;
+        }
+        function fmt(t) {
+            var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+            var mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+            return h > 0 ? (h + ':' + mm + ':' + ss) : (mm + ':' + ss);
+        }
+        function pintarTimer() {
+            if (clockEl) clockEl.textContent = fmt(segundos());
+            if (labelEl) labelEl.textContent = running ? 'EM ANDAMENTO' : (iniciado ? 'PAUSADO' : 'INICIAR');
+            if (timerEl) {
+                timerEl.classList.toggle('is-running', running);
+                timerEl.classList.toggle('is-paused', iniciado && !running);
+            }
+            pintarBotaoMenu();
+        }
+        function iniciarTimerSeNecessario() {
+            if (!iniciado) { iniciado = true; running = true; base = 0; ancora = Date.now(); pintarTimer(); }
+        }
+        function pausar() {
+            if (!running) return;
+            base = segundos();
+            running = false;
+            ancora = Date.now();
+            pintarTimer();
+            postForm(cronometroUrl, { acao: 'pausar' });
+        }
+        function retomar() {
+            if (running) return;
+            running = true;
+            ancora = Date.now();
+            pintarTimer();
+            postForm(cronometroUrl, { acao: 'retomar' });
+        }
+
+        setInterval(pintarTimer, 1000);
+        // ao voltar para a aba, redesenha na hora (não espera o próximo tick)
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) pintarTimer(); });
+
+        if (timerEl) timerEl.addEventListener('click', function () {
+            if (!iniciado) {
+                if (!serverIniciado) garantirInicioServidor(); // registra início no servidor
+                iniciarTimerSeNecessario();
+                return;
+            }
+            if (running) pausar(); else retomar();
+        });
+
+        var menuCronometroBtn = document.getElementById('wk-menu-cronometro');
+        function pintarBotaoMenu() {
+            if (menuCronometroBtn) menuCronometroBtn.textContent = running ? 'Pausar cronômetro' : 'Retomar cronômetro';
+        }
+        if (menuCronometroBtn) menuCronometroBtn.addEventListener('click', function () {
+            if (running) pausar(); else retomar();
+            pintarBotaoMenu();
+        });
+
+        // ---------- menu (dropdown) ----------
+        var menuBtn = document.getElementById('wk-menu-btn');
+        var menu = document.getElementById('wk-menu');
+        if (menuBtn && menu) {
+            menuBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var open = menu.classList.toggle('is-open');
+                menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+            document.addEventListener('click', function (e) {
+                if (!menu.contains(e.target) && e.target !== menuBtn) { menu.classList.remove('is-open'); menuBtn.setAttribute('aria-expanded', 'false'); }
+            });
+        }
+
+        // ---------- init ----------
+        for (var q = 0; q < total; q++) pintarSlide(q);
+        atualizarAtivo();
+        atualizarBarra();
+        pintarTimer();
+    })();
+    </script>
+</body>
+</html>

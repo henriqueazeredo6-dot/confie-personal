@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Lembretes por WhatsApp', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <style>
+        .lw-card { background: var(--bg-panel, #17171c); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 14px; padding: 18px 20px; margin-bottom: 18px; }
+        .lw-sec-title { font-size: 16px; font-weight: 700; color: var(--text, #fff); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+        .lw-sec-sub { color: var(--muted, #a4a8b3); font-size: 13px; margin: 0 0 14px; }
+        .lw-count { background: rgba(255,255,255,.07); color: var(--muted, #a4a8b3); font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+        .lw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
+        .lw-row:first-of-type { border-top: none; }
+        .lw-info { min-width: 0; }
+        .lw-name { font-weight: 600; color: var(--text, #fff); }
+        .lw-meta { color: var(--muted, #a4a8b3); font-size: 13px; margin-top: 2px; }
+        .lw-btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; background: #25D366; color: #04220f; text-decoration: none; font-weight: 700; font-size: 14px; padding: 10px 16px; border-radius: 9px; white-space: nowrap; }
+        .lw-btn:hover { filter: brightness(1.05); }
+        .lw-nonum { flex-shrink: 0; color: var(--fin-faint, #5a5e6a); font-size: 13px; font-style: italic; }
+        .lw-empty { color: var(--muted, #a4a8b3); font-size: 14px; padding: 6px 0; }
+    </style>
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page">
+    {% set pagina_ativa = pagina_ativa|default('', true) %}
+    {% set marca_logo_url_valor = marca_logo_url|default('', true) %}
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">
+                    {% if marca_logo_url_valor %}
+                    <img src="{{ marca_logo_url_valor }}" alt="{{ marca_nome|default('Marca', true) }}" class="sidebar-logo-image">
+                    {% else %}
+                    <span>{{ marca_nome|default('', true) }}</span>
+                    {% endif %}
+                </a>
+                <p class="sidebar-user">{{ profissional_nome|default('', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Lembretes por WhatsApp</h1>
+                    <p class="dashboard-subtitle">Toque em enviar para disparar a mensagem já escrita, do seu número.</p>
+                </div>
+            </header>
+
+            <div class="lw-card">
+                <div class="lw-sec-title">🗓️ Aulas <span class="lw-count">{{ aulas|length }}</span></div>
+                <p class="lw-sec-sub">Alunos com aula na data do lembrete.</p>
+                {% if aulas %}
+                    {% for a in aulas %}
+                    <div class="lw-row">
+                        <div class="lw-info">
+                            <div class="lw-name">{{ a.nome }}</div>
+                            <div class="lw-meta">{{ a.titulo or 'Aula' }} · {{ a.quando }}</div>
+                        </div>
+                        {% if a.link %}
+                            <a class="lw-btn" href="{{ a.link }}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+                        {% else %}
+                            <span class="lw-nonum">sem WhatsApp cadastrado</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="lw-empty">Nenhuma aula para lembrar agora.</div>
+                {% endif %}
+            </div>
+
+            <div class="lw-card">
+                <div class="lw-sec-title">💰 Mensalidades <span class="lw-count">{{ mensalidades|length }}</span></div>
+                <p class="lw-sec-sub">Alunos com mensalidade a vencer, pendente ou atrasada.</p>
+                {% if mensalidades %}
+                    {% for m in mensalidades %}
+                    <div class="lw-row">
+                        <div class="lw-info">
+                            <div class="lw-name">{{ m.nome }}</div>
+                            <div class="lw-meta">
+                                {% if m.status == 'atrasado' %}⚠️ Atrasada{% elif m.status == 'pendente' %}Pendente{% else %}A vencer{% endif %}
+                                · vence {{ m.vencimento }}
+                            </div>
+                        </div>
+                        {% if m.link %}
+                            <a class="lw-btn" href="{{ m.link }}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+                        {% else %}
+                            <span class="lw-nonum">sem WhatsApp cadastrado</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="lw-empty">Nenhuma mensalidade para lembrar agora.</div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

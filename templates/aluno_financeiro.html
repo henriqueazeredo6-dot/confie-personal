@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Meu Financeiro', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="aluno-page page-aluno-financeiro">
+    {% set pagina_ativa = pagina_ativa|default('financeiro', true) %}
+    {% set historico_lista = historico_pagamentos|default([], true) %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>{{ marca_nome|default('', true) }}</span>
+                </a>
+                <p class="sidebar-user">{{ aluno_nome|default('', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal do aluno">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>Dashboard</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'meu_treino' %}is-active{% endif %}" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">
+                    <span>Meu Treino</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'checkins' %}is-active{% endif %}" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">
+                    <span>Meus Check-ins</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ aluno_agenda_url|default('/aluno/agenda', true) }}">
+                    <span>Agendar Aula</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">
+                    <span>Mensagens</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ aluno_financeiro_url|default('/aluno/financeiro', true) }}">
+                    <span>Financeiro</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ aluno_evolucao_url|default('/aluno/evolucao', true) }}">
+                    <span>Evolução</span>
+                </a>
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">
+                    <span>Sair</span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="aluno-header aluno-financeiro-header">
+                <div>
+                    <h1 class="dashboard-title aluno-main-title">Meu Financeiro</h1>
+                    <p class="dashboard-subtitle aluno-main-subtitle">Acompanhe seu plano, vencimentos e pagamentos.</p>
+                </div>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="financeiro-stats aluno-financeiro-stats" aria-label="Resumo financeiro">
+                <article class="financeiro-stat-card ui-card aluno-financeiro-status-{{ status_financeiro_classe|default('pendente', true) }}">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20 7L10 17L5 12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p>Status do contrato</p>
+                    </div>
+                    <strong>{{ contrato_status_label|default('Sem contrato', true) }}</strong>
+                    <span>{{ plano_nome_card|default('Nenhum plano ativo', true) }}</span>
+                </article>
+
+                <article class="financeiro-stat-card ui-card">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M15 7.2C15 6 13.7 5.2 12 5.2C10.3 5.2 9 6 9 7.2C9 8.4 10.3 9.2 12 9.2C13.7 9.2 15 10 15 11.2C15 12.4 13.7 13.2 12 13.2C10.3 13.2 9 14 9 15.2C9 16.4 10.3 17.2 12 17.2C13.7 17.2 15 16.4 15 15.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        <p>Total pago</p>
+                    </div>
+                    <strong>{{ total_pago|default('R$ 0,00', true) }}</strong>
+                    <span>{{ total_pagamentos|default(0, true) }} pagamento{% if total_pagamentos|default(0, true)|int != 1 %}s{% endif %} registrado{% if total_pagamentos|default(0, true)|int != 1 %}s{% endif %}</span>
+                </article>
+
+                <article class="financeiro-stat-card ui-card">
+                    <div class="financeiro-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.9"/>
+                            <path d="M8 3V7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            <path d="M16 3V7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            <path d="M4 10H20" stroke="currentColor" stroke-width="1.9"/>
+                        </svg>
+                        <p>Valor mensal</p>
+                    </div>
+                    <strong>{{ proximo_pagamento.valor|default('R$ 0,00', true) }}</strong>
+                    <span>Vencimento {{ proximo_pagamento.vencimento|default('a definir', true) }}</span>
+                </article>
+            </section>
+
+            <section class="financeiro-payment-summary aluno-financeiro-summary" aria-label="Detalhes do plano">
+                <article class="financeiro-payment-summary-item financeiro-payment-summary-paid">
+                    <span>Nome do plano</span>
+                    <strong>{{ plano_nome|default('Não definido', true) }}</strong>
+                </article>
+                <article class="financeiro-payment-summary-item financeiro-payment-summary-pending">
+                    <span>Personal responsável</span>
+                    <strong>{{ personal_responsavel|default('Não definido', true) }}</strong>
+                </article>
+                <article class="financeiro-payment-summary-item financeiro-payment-summary-late">
+                    <span>Situação</span>
+                    <strong>{{ situacao_financeira_label|default('Sem contrato', true) }}</strong>
+                </article>
+            </section>
+
+            <section class="financeiro-section aluno-financeiro-details" aria-label="Plano atual">
+                <div class="financeiro-section-heading">
+                    <div>
+                        <h2 class="financeiro-section-title">Plano atual</h2>
+                        <p class="financeiro-section-subtitle">Resumo do plano vinculado ao seu cadastro.</p>
+                    </div>
+                </div>
+
+                <article class="financeiro-plan-card ui-card aluno-financeiro-current-plan {% if plano_tem_ativo %}is-active{% else %}is-empty{% endif %}">
+                    <div>
+                        <div class="aluno-financeiro-plan-head">
+                            <div>
+                                <p class="aluno-financeiro-plan-label">Plano</p>
+                                <h3>{{ plano_nome_card|default('Nenhum plano ativo', true) }}</h3>
+                            </div>
+                            <span class="financeiro-status financeiro-status-{{ status_financeiro_classe|default('pendente', true) }}">
+                                {{ situacao_financeira_label|default('Sem contrato', true) }}
+                            </span>
+                        </div>
+
+                        <div class="aluno-financeiro-contract-grid">
+                            <div>
+                                <span>Nome do plano</span>
+                                <strong>{{ plano_nome|default('Não definido', true) }}</strong>
+                            </div>
+                            <div>
+                                <span>Valor mensal</span>
+                                <strong>{{ plano_valor|default('R$ 0,00', true) }}</strong>
+                            </div>
+                            <div>
+                                <span>Personal responsável</span>
+                                <strong>{{ personal_responsavel|default('Não definido', true) }}</strong>
+                            </div>
+                            <div>
+                                <span>Status</span>
+                                <strong>{{ contrato_status_label|default('Sem contrato', true) }}</strong>
+                            </div>
+                            <div>
+                                <span>Vencimento</span>
+                                <strong>{{ proximo_pagamento.vencimento|default('a definir', true) }}</strong>
+                            </div>
+                            <div>
+                                <span>Situação</span>
+                                <strong>{{ situacao_financeira_label|default('Sem contrato', true) }}</strong>
+                            </div>
+                        </div>
+
+                        <p class="financeiro-plan-desc">{{ plano_descricao|default('Entre em contato com seu personal para confirmar seu plano.', true) }}</p>
+                    </div>
+                </article>
+            </section>
+
+            <section class="financeiro-section aluno-financeiro-history" aria-label="Histórico de pagamentos">
+                <div class="financeiro-section-heading">
+                    <div>
+                        <h2 class="financeiro-section-title">Histórico de pagamentos</h2>
+                        <p class="financeiro-section-subtitle">Pagamentos vinculados ao seu cadastro.</p>
+                    </div>
+                    <a class="button ui-btn aluno-financeiro-pdf-button" href="{{ mensalidades_pagas_pdf_url|default('/aluno/financeiro/mensalidades-pagas.pdf', true) }}">
+                        Baixar PDF Mensalidades
+                    </a>
+                </div>
+
+                <div class="financeiro-table-wrap aluno-financeiro-table-wrap">
+                    <table class="financeiro-table aluno-financeiro-table">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Valor</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pagamento in historico_lista %}
+                            <tr>
+                                <td>{{ pagamento.data }}</td>
+                                <td>{{ pagamento.descricao }}</td>
+                                <td>{{ pagamento.valor }}</td>
+                                <td>
+                                    <span class="financeiro-status financeiro-status-{{ pagamento.status }}">
+                                        {{ pagamento.status_label }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="financeiro-empty-row">Nenhum pagamento encontrado para seu cadastro.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

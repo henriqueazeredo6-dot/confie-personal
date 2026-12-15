@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>CONFIE - Plataforma para Personal Trainers</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="page-index">
+    <div class="site-shell">
+        <section class="hero-landing">
+            <div class="hero-content">
+                {# Textos editados em Configuracoes (ver _load_landing_config). #}
+                <h1 class="display-title">
+                    {{ site.titulo_topo }}<br>
+                    <span class="accent">{{ site.titulo_destaque }}</span>
+                </h1>
+                <p class="hero-copy">
+                    {{ site.subtitulo }}
+                </p>
+                <div class="actions">
+                    <a class="button" href="/cadastro">{{ site.botao_principal }}</a>
+                    <a class="button button-secondary" href="/login">{{ site.botao_secundario }}</a>
+                </div>
+            </div>
+        </section>
+
+        {% if site.mostrar_apresentacao %}
+        <section class="content-section intro-section">
+            <article class="intro-card">
+                <div class="intro-column intro-column-highlight">
+                    {% if site.apresentacao_rotulo %}
+                    <p class="intro-label">{{ site.apresentacao_rotulo }}</p>
+                    {% endif %}
+                    <h2 class="intro-name">{{ site.apresentacao_nome }}</h2>
+                    {% if site.apresentacao_resumo %}
+                    <p class="intro-summary">
+                        {{ site.apresentacao_resumo }}
+                    </p>
+                    {% endif %}
+
+                    {% if site.especialidades or site.formacao_atual %}
+                    <div class="intro-tags">
+                        {% if site.especialidades %}
+                        <article class="intro-tag-card">
+                            <p class="intro-tag-label">Especialidades</p>
+                            <p class="intro-tag-value">{{ site.especialidades }}</p>
+                        </article>
+                        {% endif %}
+                        {% if site.formacao_atual %}
+                        <article class="intro-tag-card">
+                            <p class="intro-tag-label">Formação atual</p>
+                            <p class="intro-tag-value">{{ site.formacao_atual }}</p>
+                        </article>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if apresentacao_paragrafos %}
+                <div class="intro-column">
+                    {% for paragrafo in apresentacao_paragrafos %}
+                    <p class="intro-bio">{{ paragrafo }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </article>
+        </section>
+        {% endif %}
+
+        {% if site.mostrar_recursos %}
+        <section class="content-section">
+            <h2 class="section-title">Recursos poderosos</h2>
+            <div class="feature-grid">
+                <article class="feature-card">
+                    <div class="feature-icon">AL</div>
+                    <h3>Gestão de alunos</h3>
+                    <p>Centralize cadastros, contatos, status e informações essenciais para acompanhar cada aluno com mais organização.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">TR</div>
+                    <h3>Treinos personalizados</h3>
+                    <p>Monte treinos individualizados, registre prescrições e acompanhe a execução com histórico por aluno.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">EX</div>
+                    <h3>Banco de exercícios</h3>
+                    <p>Organize exercícios por grupo muscular com descrição, imagem e vídeo de execução vinculados aos treinos.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">MS</div>
+                    <h3>Mensagens integradas</h3>
+                    <p>Mantenha a comunicação entre personal e aluno dentro da plataforma, com conversas centralizadas por contato.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">AG</div>
+                    <h3>Agenda integrada</h3>
+                    <p>Gerencie compromissos, aulas e horários com suporte à conexão com Google Agenda para visualizar eventos futuros.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">DR</div>
+                    <h3>Google Drive</h3>
+                    <p>Use a integração com Drive para organizar arquivos dos alunos, fotos de avaliação e relatórios gerados pela plataforma.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">AN</div>
+                    <h3>Anamnese</h3>
+                    <p>Registre histórico, objetivos, restrições, observações e arquivos de apoio para orientar o acompanhamento individual.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">AV</div>
+                    <h3>Avaliação física</h3>
+                    <p>Cadastre medidas, indicadores e fotos de avaliação para documentar o ponto de partida e a evolução do aluno.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">EV</div>
+                    <h3>Evolução dos alunos</h3>
+                    <p>Acompanhe progresso, histórico de treinos, avaliações e dados consolidados para visualizar resultados ao longo do tempo.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">FI</div>
+                    <h3>Controle financeiro</h3>
+                    <p>Organize planos, parcelas, vencimentos e pagamentos para manter a gestão financeira dos alunos em dia.</p>
+                </article>
+                <article class="feature-card">
+                    <div class="feature-icon">EM</div>
+                    <h3>Notificações por e-mail</h3>
+                    <p>Envie acessos, avisos de treino, mensagens e lembretes automáticos de agenda ou pagamento conforme as rotinas do sistema.</p>
+                </article>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if site.mostrar_planos %}
+        <section class="content-section">
+            <h2 class="section-title">{{ planos_titulo|default('Planos simples', true) }}</h2>
+            <div class="pricing-grid">
+                {% for plano in planos %}
+                <article class="plan-card">
+                    {% if plano.popular %}
+                    <span class="plan-badge">{{ plano.badge|default('Popular', true) }}</span>
+                    {% endif %}
+                    <h3 class="plan-name">{{ plano.nome }}</h3>
+                    <div class="price-line">
+                        <span class="price-value">{{ plano.preco }}</span>
+                        <span class="price-period">{{ plano.periodo|default('/mês', true) }}</span>
+                    </div>
+                    <ul class="plan-list">
+                        {% for beneficio in plano.beneficios %}
+                        <li>{{ beneficio }}</li>
+                        {% endfor %}
+                    </ul>
+                    <a class="button{% if not plano.popular %} button-secondary{% endif %}" href="{{ plano.url|default('/cadastro', true) }}">Começar</a>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="content-section cta-section">
+            <h2 class="section-title">{{ site.cta_titulo }}</h2>
+            <a class="button" href="/cadastro">{{ site.botao_principal }}</a>
+        </section>
+
+        <footer class="landing-footer">
+            <p>{{ site.rodape }}</p>
+        </footer>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>
+

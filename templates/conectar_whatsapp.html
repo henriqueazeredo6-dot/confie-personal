@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Conectar WhatsApp', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <style>
+        .cw-wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+        .cw-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+        .cw-h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+        .cw-sub { color: #4b5563; margin: 0 0 18px; line-height: 1.5; }
+        .cw-steps { color: #374151; line-height: 1.6; padding-left: 20px; margin: 0 0 8px; }
+        .cw-btn { display: inline-flex; align-items: center; gap: 8px; background: #25D366; color: #062e17; border: none; font-weight: 700; font-size: 16px; padding: 13px 22px; border-radius: 10px; cursor: pointer; }
+        .cw-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .cw-btn.secondary { background: #eef2ff; color: #3730a3; }
+        .cw-status { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; display: none; }
+        .cw-status.info { background: #eff6ff; color: #1e40af; display: block; }
+        .cw-status.ok { background: #ecfdf5; color: #065f46; display: block; }
+        .cw-status.err { background: #fef2f2; color: #991b1b; display: block; }
+        .cw-field { margin-top: 14px; }
+        .cw-field label { display: block; font-size: 12px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+        .cw-copyrow { display: flex; gap: 8px; }
+        .cw-copyrow input { flex: 1; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #f9fafb; }
+        .cw-copyrow button { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; padding: 0 14px; cursor: pointer; font-weight: 600; }
+        .cw-warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin-top: 16px; }
+        .cw-back { display: inline-block; margin-bottom: 16px; color: #4b5563; text-decoration: none; font-size: 14px; }
+        code { background: #f3f4f6; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+    </style>
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page">
+    <div class="cw-wrap">
+        <a class="cw-back" href="{{ url_for('dashboard') }}">&larr; Voltar ao painel</a>
+
+        <div class="cw-card">
+            <h1 class="cw-h1">Conectar meu WhatsApp Business</h1>
+            <p class="cw-sub">
+                Conecte o número que já está no seu app WhatsApp Business para enviar
+                mensagens pelo site <strong>sem tirar do celular</strong> (coexistência).
+                Você faz login, escolhe o número e escaneia um QR Code — leva 1 minuto.
+            </p>
+
+            {% if not fb_embedded_configurado %}
+            <div class="cw-status err" style="display:block">
+                Faltam variáveis de ambiente no servidor:
+                <code>FACEBOOK_APP_ID</code>, <code>FACEBOOK_APP_SECRET</code> e
+                <code>FACEBOOK_CONFIG_ID</code>. Configure-as no EasyPanel e recarregue.
+            </div>
+            {% else %}
+            <ol class="cw-steps">
+                <li>Clique no botão abaixo e faça login com a conta do Facebook do negócio.</li>
+                <li>Escolha <strong>"Connect a WhatsApp Business App"</strong> e selecione o seu número.</li>
+                <li>No celular: WhatsApp Business &rarr; Configurações &rarr; Aparelhos conectados &rarr; escaneie o QR Code.</li>
+            </ol>
+            <button id="cw-launch" class="cw-btn" type="button">Conectar meu WhatsApp Business</button>
+            <div id="cw-status" class="cw-status"></div>
+            {% endif %}
+        </div>
+
+        <div id="cw-result" class="cw-card" style="display:none">
+            <h1 class="cw-h1">✅ Número conectado</h1>
+            <p class="cw-sub">
+                Copie os dois valores abaixo e salve no servidor (EasyPanel &rarr; Environment)
+                como <code>WHATSAPP_PHONE_NUMBER_ID</code> e <code>WHATSAPP_TOKEN</code>.
+                Depois reinicie o app.
+            </p>
+            <div class="cw-field">
+                <label>WHATSAPP_PHONE_NUMBER_ID</label>
+                <div class="cw-copyrow">
+                    <input id="cw-pnid" readonly value="">
+                    <button type="button" data-copy="cw-pnid">Copiar</button>
+                </div>
+            </div>
+            <div class="cw-field">
+                <label>WHATSAPP_TOKEN (permanente)</label>
+                <div class="cw-copyrow">
+                    <input id="cw-token" readonly value="" type="password">
+                    <button type="button" data-copy="cw-token">Copiar</button>
+                </div>
+            </div>
+            <div class="cw-warn">
+                ⚠️ O token é permanente e dá acesso ao envio de mensagens. Trate como senha:
+                não compartilhe e guarde apenas nas variáveis de ambiente do servidor.
+            </div>
+        </div>
+    </div>
+
+    {% if fb_embedded_configurado %}
+    <script>
+      window.fbAsyncInit = function () {
+        FB.init({
+          appId: '{{ fb_app_id }}',
+          autoLogAppEvents: true,
+          xfbml: true,
+          version: '{{ fb_api_version }}'
+        });
+      };
+    </script>
+    <script async defer crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>
+    <script>
+      const CSRF = '{{ csrf_token() }}';
+      const sessionInfo = { phone_number_id: '', waba_id: '' };
+      const statusEl = document.getElementById('cw-status');
+      const launchBtn = document.getElementById('cw-launch');
+
+      function setStatus(msg, kind) {
+        statusEl.className = 'cw-status ' + (kind || 'info');
+        statusEl.textContent = msg;
+      }
+
+      // Captura phone_number_id e waba_id do popup do Embedded Signup
+      window.addEventListener('message', (event) => {
+        if (!event.origin || !event.origin.endsWith('facebook.com')) return;
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'WA_EMBEDDED_SIGNUP' && data.data) {
+            if (data.data.phone_number_id) sessionInfo.phone_number_id = data.data.phone_number_id;
+            if (data.data.waba_id) sessionInfo.waba_id = data.data.waba_id;
+          }
+        } catch (e) { /* mensagens que nao sao JSON: ignorar */ }
+      });
+
+      async function enviarParaBackend(code) {
+        setStatus('Conectando o número ao servidor...', 'info');
+        const fd = new FormData();
+        fd.append('csrf_token', CSRF);
+        fd.append('code', code);
+        fd.append('phone_number_id', sessionInfo.phone_number_id);
+        fd.append('waba_id', sessionInfo.waba_id);
+        try {
+          const r = await fetch('/whatsapp/conectar/callback', { method: 'POST', body: fd });
+          const j = await r.json();
+          if (!j.ok) {
+            setStatus('Erro: ' + (j.error || 'falha desconhecida'), 'err');
+            launchBtn.disabled = false;
+            return;
+          }
+          document.getElementById('cw-pnid').value = j.phone_number_id || '';
+          document.getElementById('cw-token').value = j.access_token || '';
+          document.getElementById('cw-result').style.display = 'block';
+          let msg = 'Número conectado! Copie os valores abaixo.';
+          if (j.registro && j.registro.ok === false) {
+            msg += ' (Aviso no registro: ' + (j.registro.error || '') + ')';
+          }
+          setStatus(msg, 'ok');
+        } catch (e) {
+          setStatus('Erro de rede ao falar com o servidor.', 'err');
+          launchBtn.disabled = false;
+        }
+      }
+
+      function launchSignup() {
+        if (typeof FB === 'undefined') {
+          setStatus('O SDK do Facebook ainda não carregou. Aguarde 2s e tente de novo.', 'err');
+          return;
+        }
+        launchBtn.disabled = true;
+        setStatus('Abrindo a janela da Meta...', 'info');
+        FB.login(function (response) {
+          if (response.authResponse && response.authResponse.code) {
+            enviarParaBackend(response.authResponse.code);
+          } else {
+            setStatus('Login cancelado ou sem código. Tente novamente.', 'err');
+            launchBtn.disabled = false;
+          }
+        }, {
+          config_id: '{{ fb_config_id }}',
+          response_type: 'code',
+          override_default_response_type: true,
+          extras: {
+            setup: {},
+            featureType: 'whatsapp_business_app_onboarding',
+            sessionInfoVersion: '3'
+          }
+        });
+      }
+
+      launchBtn.addEventListener('click', launchSignup);
+
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(btn.getAttribute('data-copy'));
+          el.type = 'text';
+          el.select();
+          document.execCommand('copy');
+          btn.textContent = 'Copiado!';
+          setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
+        });
+      });
+    </script>
+    {% endif %}
+</body>
+</html>

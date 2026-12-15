@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Meus Treinos', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="aluno-page page-aluno-meu-treino">
+    {% set pagina_ativa = pagina_ativa|default('meu_treino', true) %}
+    {% set lista_treinos = treinos|default([], true) %}
+    {% set total_treinos_resumo = total_treinos|default(lista_treinos|length, true)|int %}
+    {% set aluno_treino_detalhe_base = aluno_treino_detalhe_url_base|default('/aluno/treinos', true) %}
+    {% set iniciar_treino_base = iniciar_treino_url_base|default('/aluno/treino', true) %}
+    {% set aluno_treino_execucao_base = aluno_treino_execucao_url_base|default(iniciar_treino_base, true) %}
+    {% set retorno_treinos_destino = aluno_treinos_url|default('/aluno/treinos', true) %}
+    {% set treino_anterior_destino = treino_anterior_url|default('', true) %}
+    {% set treino_anterior_id = treino_anterior_id|default('', true) %}
+    {% if treino_anterior_destino == '#' %}
+        {% set treino_anterior_destino = '' %}
+    {% endif %}
+    {% set treino_proximo_destino = treino_proximo_url|default('', true) %}
+    {% set treino_proximo_id = treino_proximo_id|default('', true) %}
+    {% if treino_proximo_destino == '#' %}
+        {% set treino_proximo_destino = '' %}
+    {% endif %}
+    {% if not treino_anterior_destino and treino_anterior_id != '' %}
+        {% set treino_anterior_destino = aluno_treino_execucao_base ~ '/' ~ treino_anterior_id ~ '/execucao' %}
+    {% endif %}
+    {% if not treino_proximo_destino and treino_proximo_id != '' %}
+        {% set treino_proximo_destino = aluno_treino_execucao_base ~ '/' ~ treino_proximo_id ~ '/execucao' %}
+    {% endif %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>{{ marca_nome|default('', true) }}</span>
+                </a>
+                <p class="sidebar-user">{{ aluno_nome|default('', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal do aluno">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>Dashboard</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'meu_treino' %}is-active{% endif %}" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">
+                    <span>Meu Treino</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'checkins' %}is-active{% endif %}" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">
+                    <span>Meus Check-ins</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ aluno_agenda_url|default('/aluno/agenda', true) }}">
+                    <span>Agendar Aula</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">
+                    <span>Mensagens</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ aluno_financeiro_url|default('/aluno/financeiro', true) }}">
+                    <span>Financeiro</span>
+                </a>
+
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ aluno_evolucao_url|default('/aluno/evolucao', true) }}">
+                    <span>Evolução</span>
+                </a>
+
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">
+                    <span>Sair</span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="aluno-header">
+                <h1 class="aluno-main-title">Meus Treinos</h1>
+                <p class="aluno-main-subtitle">
+                    {{ total_treinos_resumo }} {% if total_treinos_resumo == 1 %}treino{% else %}treinos{% endif %}
+                    {% if total_treinos_resumo == 1 %}disponível{% else %}disponíveis{% endif %}
+                </p>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="aluno-treinos-wrap" aria-label="Lista de treinos do aluno">
+                {% for treino in lista_treinos %}
+                {% set treino_id = treino.id|default('', true) %}
+                {% set tem_treino_id = treino_id != '' %}
+                {% set treino_detalhes_destino = treino.detalhes_url|default('', true) %}
+                {% if treino_detalhes_destino == '#' %}
+                    {% set treino_detalhes_destino = '' %}
+                {% endif %}
+                {% if not treino_detalhes_destino and tem_treino_id %}
+                    {% set treino_detalhes_destino = aluno_treino_detalhe_base ~ '?treino_id=' ~ treino_id ~ '#ver-detalhes-modal' %}
+                {% endif %}
+                {% set treino_iniciar_destino = treino.iniciar_url|default('', true) %}
+                {% if treino_iniciar_destino == '#' %}
+                    {% set treino_iniciar_destino = '' %}
+                {% endif %}
+                {% if not treino_iniciar_destino and tem_treino_id %}
+                    {% set treino_iniciar_destino = aluno_treino_execucao_base ~ '/' ~ treino_id ~ '/execucao' %}
+                {% endif %}
+                {% set treino_total_exercicios = treino.total_exercicios|default(treino.exercicios_total|default(0, true), true) %}
+                {% set treino_series_resumo = treino.series_resumo|default(treino.series|default(treino.total_series|default('Não informado', true), true), true) %}
+                {% set treino_status_resumo = treino.status|default(treino.status_execucao|default('Não informado', true), true) %}
+                <article class="aluno-treino-card ui-card">
+                    <div class="aluno-treino-head">
+                        <div class="aluno-treino-title-wrap">
+                            <span class="aluno-treino-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M7 8L9 6L12 9L10 11L7 8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                                    <path d="M14 15L16 13L19 16L17 18L14 15Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                                    <path d="M10 11L14 15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2>{{ treino.nome|default('Treino', true) }}</h2>
+                                {% if treino.recomendado %}
+                                <p class="aluno-treino-badge">Treino recomendado</p>
+                                {% endif %}
+                                {% if treino.concluido_hoje %}
+                                <span class="aluno-treino-conclusao aluno-treino-conclusao-hoje">Concluído hoje</span>
+                                {% elif treino.ultima_conclusao_label %}
+                                <span class="aluno-treino-conclusao">Última vez: {{ treino.ultima_conclusao_label }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if treino_detalhes_destino %}
+                        <a class="button ui-btn ui-btn-secondary button-secondary aluno-outline-button" href="{{ treino_detalhes_destino }}">
+                            Ver detalhes
+                        </a>
+                        {% else %}
+                        <span class="button ui-btn ui-btn-secondary button-secondary aluno-outline-button is-disabled" aria-disabled="true">Ver detalhes</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="aluno-treino-meta">
+                        {{ treino_total_exercicios }} exercícios ·
+                        Séries: {{ treino_series_resumo }} ·
+                        Status: {{ treino_status_resumo }}
+                    </p>
+
+                    {% if treino_iniciar_destino %}
+                    <a class="button ui-btn ui-btn-primary button-block aluno-start-button" href="{{ treino_iniciar_destino }}">
+                        {% if treino.concluido_hoje %}Fazer novamente{% else %}Iniciar treino{% endif %}
+                    </a>
+                    {% else %}
+                    <span class="button ui-btn ui-btn-primary button-block aluno-start-button is-disabled" aria-disabled="true">Treino indisponível</span>
+                    {% endif %}
+                    {% if treino.exportar_pdf_aluno_url|default('', true) %}
+                    <a class="aluno-pdf-download-btn" href="{{ treino.exportar_pdf_aluno_url }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                        Baixar planilha em PDF
+                    </a>
+                    {% endif %}
+                </article>
+                {% else %}
+                <article class="aluno-treino-card aluno-treino-card-empty ui-card">
+                    <h2>Sem treinos no momento</h2>
+                    <p>Assim que seu personal publicar um treino, ele vai aparecer aqui.</p>
+                </article>
+                {% endfor %}
+            </section>
+
+            {% set lista_historico = historico_treinos|default([], true) %}
+            <details class="aluno-historico ui-card" id="historico-treinos" {% if historico_aberto %}open{% endif %}>
+                <summary class="aluno-historico-summary">
+                    <span>Histórico de treinos</span>
+                    <span class="aluno-historico-count">{{ lista_historico|length }}</span>
+                </summary>
+                {% if lista_historico %}
+                <ul class="aluno-historico-list">
+                    {% for item in lista_historico %}
+                    {% set historico_treino_id = item.treino_id|default('', true) %}
+                    <li class="aluno-historico-item{% if historico_aberto and loop.first %} aluno-historico-item-novo{% endif %}{% if historico_treino_id %} aluno-historico-item-clicavel{% endif %}">
+                        {% if historico_treino_id %}
+                        <a class="aluno-historico-link" href="{{ aluno_treino_detalhe_base }}?treino_id={{ historico_treino_id }}#ver-detalhes-modal" aria-label="Ver detalhes e refazer este treino">
+                            <span class="aluno-historico-data">{{ item.data_label|default('-', true) }}{% if item.hora %} · {{ item.hora }}{% endif %}</span>
+                            <span class="aluno-historico-titulo">{{ item.titulo|default('Treino', true) }}</span>
+                            {% if item.duracao %}<span class="aluno-historico-duracao">⏱ {{ item.duracao }}</span>{% endif %}
+                            <span class="aluno-historico-origem aluno-historico-origem-{{ item.origem_slug|default('aluno', true) }}">{{ item.origem|default('', true) }}</span>
+                        </a>
+                        {% else %}
+                        <span class="aluno-historico-data">{{ item.data_label|default('-', true) }}{% if item.hora %} · {{ item.hora }}{% endif %}</span>
+                        <span class="aluno-historico-titulo">{{ item.titulo|default('Treino', true) }}</span>
+                        {% if item.duracao %}<span class="aluno-historico-duracao">⏱ {{ item.duracao }}</span>{% endif %}
+                        <span class="aluno-historico-origem aluno-historico-origem-{{ item.origem_slug|default('aluno', true) }}">{{ item.origem|default('', true) }}</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="aluno-historico-empty">Nenhum treino concluído ainda. Assim que você concluir um treino ou seu personal confirmar um check-in, ele aparece aqui.</p>
+                {% endif %}
+                <a class="aluno-historico-ver-todos" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">Ver todos os check-ins ›</a>
+            </details>
+
+            {% if historico_aberto %}
+            <script>
+                document.getElementById('historico-treinos').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            </script>
+            {% endif %}
+
+            {% if treino_ativo_id %}
+            <section class="aluno-detalhes-modal-wrap ui-modal-wrap" id="ver-detalhes-modal" aria-label="Detalhes do treino">
+                <a class="aluno-detalhes-modal-overlay" href="{{ retorno_treinos_destino }}" aria-label="Fechar"></a>
+
+                <article class="aluno-detalhes-modal ui-modal">
+                    <header class="aluno-detalhes-modal-header">
+                        <h2>{{ treino.nome|default('Treino', true) }}</h2>
+                        <a class="aluno-detalhes-modal-close" href="{{ retorno_treinos_destino }}" aria-label="Fechar modal">&times;</a>
+                    </header>
+
+                    {% if treino.exercicios_lista %}
+                    <div class="treinos-workout-table">
+                        {% for exercicio in treino.exercicios_lista %}
+                        <div class="treinos-workout-line">
+                            <div class="treinos-exercise-main">
+                                {% if exercicio.imagem_url or exercicio.video_url %}
+                                <button type="button" class="treinos-exercise-thumb treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}" aria-label="Ver execução de {{ exercicio.nome|default('exercício', true) }}">
+                                    {% if exercicio.imagem_url %}<img src="{{ exercicio.imagem_url }}" alt="{{ exercicio.nome|default('Exercício', true) }}">{% else %}Ver{% endif %}
+                                </button>
+                                {% endif %}
+                                <div>
+                                    <strong>{{ exercicio.nome|default('Exercício', true) }}</strong>
+                                    {% if exercicio.imagem_url or exercicio.video_url %}
+                                    <button type="button" class="treinos-exercise-media-link treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}">Ver execução</button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <span class="treinos-exercise-status treinos-exercise-status-{{ 'concluido' if exercicio.status_concluido else 'pendente' }}">
+                                {{ 'Concluído' if exercicio.status_concluido else 'Pendente' }}
+                            </span>
+                            {% if exercicio.prescricao %}
+                            <span class="treinos-exercise-prescription">{{ exercicio.prescricao }}</span>
+                            {% endif %}
+                            {% if exercicio.carga %}
+                            <span class="treinos-exercise-prescription">Carga: {{ exercicio.carga }}</span>
+                            {% endif %}
+                            {% if exercicio.descanso %}
+                            <span class="treinos-exercise-prescription">Descanso: {{ exercicio.descanso }}</span>
+                            {% endif %}
+                            <span class="treinos-exercise-prescription">
+                                {% if exercicio.dias_semana_labels %}{{ exercicio.dias_semana_labels|join(' · ') }}{% else %}Todos os dias{% endif %}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="treinos-helper-text">Nenhum exercício cadastrado neste treino.</p>
+                    {% endif %}
+
+                    {% if treino.observacoes %}
+                    <div class="treinos-workout-notes">
+                        <span>Observações</span>
+                        <p>{{ treino.observacoes }}</p>
+                    </div>
+                    {% endif %}
+
+                    {% set treino_ativo_iniciar_destino = aluno_treino_execucao_base ~ '/' ~ treino_ativo_id ~ '/execucao' %}
+                    {% if treino_ativo_id %}
+                    <a class="button ui-btn ui-btn-primary button-block aluno-start-button" href="{{ treino_ativo_iniciar_destino }}">
+                        Iniciar treino
+                    </a>
+                    {% endif %}
+                </article>
+            </section>
+            {% endif %}
+
+            <a
+                class="aluno-side-nav aluno-side-nav-left{% if not treino_anterior_destino %} is-disabled{% endif %}"
+                href="{{ treino_anterior_destino if treino_anterior_destino else retorno_treinos_destino }}"
+                aria-label="Treino anterior"
+                {% if not treino_anterior_destino %}aria-disabled="true" tabindex="-1"{% endif %}
+            >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+
+            <a
+                class="aluno-side-nav aluno-side-nav-right{% if not treino_proximo_destino %} is-disabled{% endif %}"
+                href="{{ treino_proximo_destino if treino_proximo_destino else retorno_treinos_destino }}"
+                aria-label="Próximo treino"
+                {% if not treino_proximo_destino %}aria-disabled="true" tabindex="-1"{% endif %}
+            >
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="aluno-meu-treino-contexto" class="ui-form">
+                    <input type="hidden" name="aluno_id" value="{{ aluno_id|default('', true) }}">
+                    <input type="hidden" name="treino_id_ativo" value="{{ treino_ativo_id|default('', true) }}">
+                    <input type="hidden" name="pagina_atual" value="{{ pagina|default(1, true) }}">
+                    <input type="hidden" name="aluno_treino_detalhe_url_base" value="{{ aluno_treino_detalhe_base }}">
+                    <input type="hidden" name="iniciar_treino_url_base" value="{{ iniciar_treino_base }}">
+                </form>
+            </section>
+        </main>
+    </div>
+    {% include "_execucao_exercicio_modal.html" %}
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

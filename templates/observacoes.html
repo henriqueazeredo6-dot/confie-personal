@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Observações', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-observacoes">
+    {% set pagina_ativa = pagina_ativa|default('observacoes', true) %}
+    {% set historico_lista = historico|default([], true) %}
+    {% set observacao_em_edicao = observacao_edicao|default({}, true) %}
+    {% set aluno_observacao_id = observacao_em_edicao.aluno_id|default(aluno_id_selecionado|default('', true), true) %}
+    {% set aluno_observacao = namespace(nome='') %}
+    {% for aluno in alunos|default([], true) %}
+        {% if aluno.id == aluno_observacao_id %}
+            {% set aluno_observacao.nome = aluno.nome %}
+        {% endif %}
+    {% endfor %}
+    {% set formulario_observacao_url = salvar_observacao_url|default('/observacoes', true) %}
+    {% if observacao_em_edicao and observacao_em_edicao.id %}
+        {% set formulario_observacao_url = editar_observacao_url_base|default('/observacoes/editar', true) ~ '/' ~ observacao_em_edicao.id %}
+    {% endif %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">{{ marca_nome|default('CONFIE PERSONAL', true) }}</a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Observações de treino</h1>
+                    <p class="dashboard-subtitle">Grave e organize anotações rápidas por aluno para apoiar o próximo treino.</p>
+                </div>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="dashboard-panel" aria-label="Formulário de observações" style="margin-top: 1rem;">
+                <form class="student-form" action="{{ formulario_observacao_url }}" method="post">
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+                    {% if observacao_em_edicao and observacao_em_edicao.id %}
+                    <input type="hidden" name="observacao_id" value="{{ observacao_em_edicao.id }}">
+                    {% endif %}
+
+                    <div class="field-row observacoes-field-row">
+                        <div class="field">
+                            <label for="observacoes_aluno_busca">Aluno atendido</label>
+                            <input id="observacoes_aluno_busca" class="observacoes-student-search-input" type="search" placeholder="Pesquisar aluno" value="{{ aluno_observacao.nome }}" autocomplete="off" required>
+                            <input id="aluno_id" name="aluno_id" type="hidden" value="{{ aluno_observacao_id }}" required>
+                            <div class="observacoes-student-suggestions" id="observacoes-sugestoes-alunos" aria-label="Sugestões de alunos" hidden></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="foco_treino">Foco do treino</label>
+                            <input id="foco_treino" name="foco_treino" type="text" value="{{ observacao_em_edicao.foco_treino|default(form.foco_treino if form is defined else '', true) }}" placeholder="Ex: inferiores, mobilidade" required>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="observacoes-label-actions">
+                            <label for="observacao_transcrita">Observação transcrita</label>
+                            <div class="observacoes-inline-actions">
+                                <button id="observacoes-gravar-audio" type="button">Gravar</button>
+                            </div>
+                        </div>
+                        <p id="observacoes-audio-status" class="observacoes-audio-status" aria-live="polite"></p>
+                        <textarea id="observacao_transcrita" name="observacao_transcrita" rows="7" placeholder="Detalhes da sessão, dor, compensação, técnica..." required>{{ observacao_em_edicao.observacao_transcrita|default(form.observacao_transcrita if form is defined else '', true) }}</textarea>
+                    </div>
+
+                    <div class="field">
+                        <label for="proximo_ajuste">Ajuste para o próximo treino</label>
+                        <textarea id="proximo_ajuste" name="proximo_ajuste" rows="4" placeholder="Qual ajuste será aplicado na próxima sessão">{{ observacao_em_edicao.proximo_ajuste|default(form.proximo_ajuste if form is defined else '', true) }}</textarea>
+                    </div>
+
+                    <div class="observacoes-save-row">
+                        {% if observacao_em_edicao and observacao_em_edicao.id %}
+                        <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ observacoes_url|default('/observacoes', true) }}{% if aluno_id_selecionado|default('', true) %}?aluno_id={{ aluno_id_selecionado }}{% endif %}">Cancelar</a>
+                        <button type="submit">Salvar alterações</button>
+                        {% else %}
+                        <button type="submit">Salvar observação</button>
+                        {% endif %}
+                    </div>
+                </form>
+            </section>
+
+            <section class="dashboard-panel" aria-label="Histórico de observações" style="margin-top: 1rem;">
+                <h2 class="dashboard-panel-title">Histórico</h2>
+
+                {% for item in historico_lista %}
+                <article class="observacoes-history-card">
+                    <p class="observacoes-history-date">{{ item.data|default('-', true) }} - {{ item.hora|default('-', true) }}</p>
+                    <p><strong>{{ item.aluno_nome|default('Aluno', true) }}</strong></p>
+                    <p><strong>Foco:</strong> {{ item.foco_treino|default('-', true) }}</p>
+                    <p>{{ item.observacao_transcrita|default('-', true) }}</p>
+                    {% if item.proximo_ajuste %}
+                    <p><strong>Próximo ajuste:</strong> {{ item.proximo_ajuste }}</p>
+                    {% endif %}
+                    {% if item.id %}
+                    <div class="observacoes-history-actions">
+                        <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ observacoes_url|default('/observacoes', true) }}?aluno_id={{ item.aluno_id }}&editar_observacao_id={{ item.id }}">Editar</a>
+                        <form action="{{ excluir_observacao_url_base|default('/observacoes/excluir', true) }}/{{ item.id }}" method="post">
+                            {% if csrf_token is defined %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% endif %}
+                            <input type="hidden" name="aluno_id" value="{{ item.aluno_id }}">
+                            <button class="observacoes-history-action observacoes-history-action-danger" type="submit">Excluir</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </article>
+                {% else %}
+                <article class="observacoes-history-card">
+                    <p class="observacoes-history-date">Nenhuma observação registrada ainda.</p>
+                </article>
+                {% endfor %}
+            </section>
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="observacoes-contexto">
+                    <input type="hidden" name="profissional_id" value="{{ profissional_id|default('', true) }}">
+                    <input type="hidden" name="empresa_id" value="{{ empresa_id|default('', true) }}">
+                    <input type="hidden" name="aluno_id" value="{{ aluno_id_selecionado|default('', true) }}">
+                </form>
+            </section>
+        </main>
+    </div>
+    <script>
+        (function () {
+            var studentSearch = document.getElementById('observacoes_aluno_busca');
+            var studentId = document.getElementById('aluno_id');
+            var suggestions = document.getElementById('observacoes-sugestoes-alunos');
+            var students = [
+                {% for aluno in alunos|default([], true) %}
+                {
+                    id: {{ aluno.id|tojson }},
+                    name: {{ aluno.nome|tojson }},
+                    email: {{ aluno.email|default('', true)|tojson }}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ];
+
+            function normalizeText(value) {
+                return (value || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+            }
+
+            function selectStudent(student) {
+                if (!studentSearch || !studentId) {
+                    return;
+                }
+                studentSearch.value = student.name;
+                studentId.value = student.id;
+                if (suggestions) {
+                    suggestions.hidden = true;
+                    suggestions.innerHTML = '';
+                }
+                window.location.href = '{{ observacoes_url|default("/observacoes", true) }}?aluno_id=' + encodeURIComponent(student.id);
+            }
+
+            function renderStudentSuggestions() {
+                if (!studentSearch || !suggestions) {
+                    return;
+                }
+                var term = normalizeText(studentSearch.value);
+                var exactStudent = students.find(function (student) {
+                    return normalizeText(student.name) === term;
+                });
+                suggestions.innerHTML = '';
+                studentId.value = exactStudent ? exactStudent.id : '';
+
+                if (!term) {
+                    suggestions.hidden = true;
+                    return;
+                }
+
+                students
+                    .filter(function (student) {
+                        return normalizeText(student.name).indexOf(term) !== -1 || normalizeText(student.email).indexOf(term) !== -1;
+                    })
+                    .slice(0, 6)
+                    .forEach(function (student) {
+                        var button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'observacoes-student-suggestion';
+                        button.textContent = student.name;
+                        button.addEventListener('click', function () {
+                            selectStudent(student);
+                        });
+                        suggestions.appendChild(button);
+                    });
+
+                suggestions.hidden = suggestions.children.length === 0;
+            }
+
+            if (studentSearch && studentId && suggestions) {
+                studentSearch.addEventListener('input', renderStudentSuggestions);
+                studentSearch.addEventListener('focus', renderStudentSuggestions);
+                studentSearch.form.addEventListener('submit', function (event) {
+                    if (!studentId.value) {
+                        event.preventDefault();
+                        studentSearch.focus();
+                        renderStudentSuggestions();
+                    }
+                });
+            }
+
+            var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            var recordButton = document.getElementById('observacoes-gravar-audio');
+            var status = document.getElementById('observacoes-audio-status');
+            var textarea = document.getElementById('observacao_transcrita');
+
+            if (!recordButton || !status || !textarea) {
+                return;
+            }
+
+            if (!SpeechRecognition) {
+                recordButton.disabled = true;
+                status.textContent = 'Gravacao por voz indisponivel neste navegador. Use Chrome ou Edge.';
+                return;
+            }
+
+            var recognition = new SpeechRecognition();
+            var wantsRecording = false;
+            var isRecording = false;
+            var isStarting = false;
+            var baseText = '';
+            var finalSegments = [];
+
+            recognition.lang = 'pt-BR';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            function setButtonState(label, disabled, active) {
+                recordButton.textContent = label;
+                recordButton.disabled = !!disabled;
+                recordButton.classList.toggle('is-recording', !!active);
+            }
+
+            function setIdleState(message) {
+                wantsRecording = false;
+                isRecording = false;
+                isStarting = false;
+                setButtonState('Gravar', false, false);
+                status.textContent = message || '';
+            }
+
+            function startRecognition() {
+                if (isStarting || isRecording) {
+                    return;
+                }
+
+                isStarting = true;
+                setButtonState('Iniciando...', true, false);
+                status.textContent = 'Autorize o microfone se o navegador pedir.';
+
+                try {
+                    recognition.start();
+                } catch (error) {
+                    isStarting = false;
+                    if (wantsRecording) {
+                        status.textContent = 'A gravacao ja esta sendo preparada. Aguarde um instante.';
+                        setButtonState('Parar', false, true);
+                    } else {
+                        setIdleState();
+                    }
+                }
+            }
+
+            recognition.onstart = function () {
+                isStarting = false;
+                isRecording = true;
+                setButtonState('Parar', false, true);
+                status.textContent = 'Gravando... fale sua observacao.';
+            };
+
+            recognition.onresult = function (event) {
+                var interimText = '';
+
+                for (var index = event.resultIndex; index < event.results.length; index += 1) {
+                    var transcript = event.results[index][0].transcript.trim();
+                    if (event.results[index].isFinal) {
+                        finalSegments[index] = transcript;
+                    } else {
+                        interimText += transcript + ' ';
+                    }
+                }
+
+                textarea.value = [baseText, finalSegments.filter(Boolean).join(' '), interimText]
+                    .map(function (part) { return part.trim(); })
+                    .filter(Boolean)
+                    .join(' ');
+            };
+
+            recognition.onerror = function (event) {
+                isStarting = false;
+                isRecording = false;
+
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    setIdleState('Permita o acesso ao microfone para gravar.');
+                    return;
+                }
+
+                if (event.error === 'no-speech' && wantsRecording) {
+                    status.textContent = 'Nao ouvi nada ainda. Continue falando perto do microfone.';
+                    return;
+                }
+
+                setIdleState('Nao foi possivel iniciar a gravacao. Tente novamente.');
+            };
+
+            recognition.onend = function () {
+                isStarting = false;
+                isRecording = false;
+
+                if (wantsRecording) {
+                    baseText = textarea.value.trim();
+                    finalSegments = [];
+                    status.textContent = 'Continuando gravacao...';
+                    window.setTimeout(startRecognition, 250);
+                    return;
+                }
+
+                setIdleState();
+            };
+
+            recordButton.addEventListener('click', function () {
+                if (wantsRecording || isRecording || isStarting) {
+                    wantsRecording = false;
+                    setButtonState('Gravar', false, false);
+                    status.textContent = textarea.value.trim() ? 'Gravacao encerrada.' : '';
+                    try {
+                        recognition.stop();
+                    } catch (error) {
+                        setIdleState(status.textContent);
+                    }
+                    return;
+                }
+
+                baseText = textarea.value.trim();
+                finalSegments = [];
+                wantsRecording = true;
+                startRecognition();
+            });
+        })();
+    </script>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>
+

@@ -1,0 +1,161 @@
+<section class="treinos-execution-modal-wrap" id="treinos-execution-modal" aria-label="Modal de execução do exercício" aria-hidden="true">
+    <button class="treinos-execution-overlay" type="button" data-execution-close aria-label="Fechar execução"></button>
+
+    <article class="treinos-execution-modal" role="dialog" aria-modal="true" aria-labelledby="treinos-execution-title">
+        <header class="treinos-modal-header">
+            <h2 id="treinos-execution-title">Execução do exercício</h2>
+            <button class="treinos-modal-close" type="button" data-execution-close aria-label="Fechar execução">&times;</button>
+        </header>
+
+        <div class="treinos-execution-body" id="treinos-execution-body"></div>
+
+        <div class="treinos-confirm-actions">
+            <button class="button ui-btn ui-btn-primary button-block" type="button" data-execution-close>Fechar</button>
+        </div>
+    </article>
+</section>
+
+<script>
+    (function () {
+        var executionModal = document.getElementById('treinos-execution-modal');
+        var executionTitle = document.getElementById('treinos-execution-title');
+        var executionBody = document.getElementById('treinos-execution-body');
+
+        function embedVideoUrl(url) {
+            var youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([^&?/]+)/);
+            if (youtubeMatch) {
+                return 'https://www.youtube.com/embed/' + youtubeMatch[1];
+            }
+
+            var vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+            if (vimeoMatch) {
+                return 'https://player.vimeo.com/video/' + vimeoMatch[1];
+            }
+
+            return '';
+        }
+
+        function openExecutionModal(title, imageUrl, videoUrl, fallbackUrl) {
+            if (!executionModal || !executionTitle || !executionBody) {
+                return false;
+            }
+
+            var safeTitle = title || 'Execução do exercício';
+            executionTitle.textContent = safeTitle;
+            executionBody.innerHTML = '';
+
+            var temMidia = false;
+
+            function addLegenda(texto) {
+                var legenda = document.createElement('p');
+                legenda.className = 'treinos-execution-legenda';
+                legenda.textContent = texto;
+                executionBody.appendChild(legenda);
+            }
+
+            function addAmpliarButton(elemento) {
+                var pedirTelaCheia = elemento.requestFullscreen
+                    || elemento.webkitRequestFullscreen
+                    || elemento.msRequestFullscreen;
+                if (!pedirTelaCheia) {
+                    return;
+                }
+                var botao = document.createElement('button');
+                botao.type = 'button';
+                botao.className = 'treinos-execution-ampliar';
+                botao.textContent = 'Ampliar';
+                botao.addEventListener('click', function () {
+                    pedirTelaCheia.call(elemento);
+                });
+                executionBody.appendChild(botao);
+            }
+
+            if (videoUrl) {
+                if (imageUrl) {
+                    addLegenda('Vídeo');
+                }
+                var embedUrl = embedVideoUrl(videoUrl);
+                if (embedUrl) {
+                    var frame = document.createElement('iframe');
+                    frame.src = embedUrl;
+                    frame.title = safeTitle;
+                    frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                    frame.allowFullscreen = true;
+                    executionBody.appendChild(frame);
+                    addAmpliarButton(frame);
+                } else if (/\.(mp4|webm|ogg)(\?|#|$)/i.test(videoUrl)) {
+                    var video = document.createElement('video');
+                    video.src = videoUrl;
+                    video.controls = true;
+                    executionBody.appendChild(video);
+                    addAmpliarButton(video);
+                } else {
+                    var link = document.createElement('a');
+                    link.className = 'button ui-btn ui-btn-primary';
+                    link.href = videoUrl;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = 'Abrir vídeo';
+                    executionBody.appendChild(link);
+                }
+                temMidia = true;
+            }
+
+            var imagemParaExibir = imageUrl || (!temMidia ? fallbackUrl : '');
+            if (imagemParaExibir) {
+                if (videoUrl) {
+                    addLegenda('Imagem / GIF');
+                }
+                var image = document.createElement('img');
+                image.src = imagemParaExibir;
+                image.alt = safeTitle;
+                executionBody.appendChild(image);
+                addAmpliarButton(image);
+                temMidia = true;
+            }
+
+            if (!temMidia) {
+                addLegenda('Nenhuma imagem, gif ou vídeo cadastrado para este exercício.');
+            }
+
+            executionModal.classList.add('is-open');
+            executionModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('treinos-execution-open');
+            return true;
+        }
+
+        function closeExecutionModal() {
+            if (!executionModal || !executionBody) {
+                return;
+            }
+            executionModal.classList.remove('is-open');
+            executionModal.setAttribute('aria-hidden', 'true');
+            executionBody.innerHTML = '';
+            document.body.classList.remove('treinos-execution-open');
+        }
+
+        Array.prototype.slice.call(document.querySelectorAll('.treinos-execution-trigger')).forEach(function (trigger) {
+            trigger.addEventListener('click', function (event) {
+                var opened = openExecutionModal(
+                    trigger.getAttribute('data-execution-title'),
+                    trigger.getAttribute('data-execution-image'),
+                    trigger.getAttribute('data-execution-video'),
+                    trigger.getAttribute('href')
+                );
+                if (opened) {
+                    event.preventDefault();
+                }
+            });
+        });
+
+        Array.prototype.slice.call(document.querySelectorAll('[data-execution-close]')).forEach(function (button) {
+            button.addEventListener('click', closeExecutionModal);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && executionModal && executionModal.classList.contains('is-open')) {
+                closeExecutionModal();
+            }
+        });
+    })();
+</script>

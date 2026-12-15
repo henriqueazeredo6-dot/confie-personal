@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="180" viewBox="0 0 520 180" role="img" aria-label="CONFIE Personal">
+  <rect width="520" height="180" rx="20" fill="#ffffff"/>
+  <g transform="translate(40 30)">
+    <path d="M89.1 35.6 A38 38 0 1 0 89.1 84.4" fill="none" stroke="#ff5a0a" stroke-width="15" stroke-linecap="round"/>
+    <rect x="46" y="56" width="28" height="8" rx="2" fill="#15161b"/>
+    <rect x="38" y="49" width="7" height="22" rx="2" fill="#15161b"/>
+    <rect x="46.5" y="53" width="5" height="14" rx="1.5" fill="#15161b"/>
+    <rect x="75" y="49" width="7" height="22" rx="2" fill="#15161b"/>
+    <rect x="68.5" y="53" width="5" height="14" rx="1.5" fill="#15161b"/>
+  </g>
+  <g font-family="Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif">
+    <text x="172" y="98" font-size="62" letter-spacing="1" fill="#15161b">CONF<tspan fill="#ff5a0a">IE</tspan></text>
+    <text x="174" y="124" font-family="'Arial Narrow', Arial, sans-serif" font-size="18" letter-spacing="13" fill="#6b7079">PERSONAL</text>
+  </g>
+</svg>

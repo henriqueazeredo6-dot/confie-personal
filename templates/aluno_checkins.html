@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Meus Check-ins', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="aluno-page page-aluno-checkins">
+    {% set pagina_ativa = pagina_ativa|default('checkins', true) %}
+    {% set grupos = grupos_checkins|default([], true) %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>{{ marca_nome|default('', true) }}</span>
+                </a>
+                <p class="sidebar-user">{{ aluno_nome|default('', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal do aluno">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ aluno_dashboard_url|default('/aluno/dashboard', true) }}">
+                    <span>Dashboard</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'meu_treino' %}is-active{% endif %}" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">
+                    <span>Meu Treino</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'checkins' %}is-active{% endif %}" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">
+                    <span>Meus Check-ins</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ aluno_agenda_url|default('/aluno/agenda', true) }}">
+                    <span>Agendar Aula</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">
+                    <span>Mensagens</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ aluno_financeiro_url|default('/aluno/financeiro', true) }}">
+                    <span>Financeiro</span>
+                </a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ aluno_evolucao_url|default('/aluno/evolucao', true) }}">
+                    <span>Evolução</span>
+                </a>
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">
+                    <span>Sair</span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="aluno-header">
+                <div>
+                    <h1 class="dashboard-title aluno-main-title">Meus Check-ins</h1>
+                    <p class="dashboard-subtitle aluno-main-subtitle">Todos os treinos que você concluiu: qual foi, quanto tempo durou e em que dia.</p>
+                </div>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="aluno-stats-grid checkins-stats" aria-label="Resumo dos check-ins">
+                <article class="aluno-stat-card ui-card">
+                    <div class="aluno-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M20 7L10 17L5 12" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p>Total</p>
+                    </div>
+                    <strong>{{ total_checkins|default(0, true) }}</strong>
+                    <span>check-in{% if total_checkins|default(0, true)|int != 1 %}s{% endif %} no histórico</span>
+                </article>
+
+                <article class="aluno-stat-card ui-card">
+                    <div class="aluno-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" stroke-width="1.9"/>
+                            <path d="M8 3V7M16 3V7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                            <path d="M4 10H20" stroke="currentColor" stroke-width="1.9"/>
+                        </svg>
+                        <p>Este mês</p>
+                    </div>
+                    <strong>{{ total_checkins_mes|default(0, true) }}</strong>
+                    <span>em {{ mes_atual_label|default('', true)|lower }}</span>
+                </article>
+
+                <article class="aluno-stat-card ui-card">
+                    <div class="aluno-stat-head">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="1.9"/>
+                            <path d="M12 9V13L14.5 15M9 2H15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <p>Tempo treinado</p>
+                    </div>
+                    <strong>{{ tempo_total_label|default('0 min', true) }}</strong>
+                    <span>somando todos os check-ins</span>
+                </article>
+            </section>
+
+            {% if grupos %}
+            {% for grupo in grupos %}
+            <section class="checkins-mes ui-card" aria-label="Check-ins de {{ grupo.rotulo }}">
+                <header class="checkins-mes-head">
+                    <h2>{{ grupo.rotulo }}</h2>
+                    <span>{{ grupo.itens|length }} check-in{% if grupo.itens|length != 1 %}s{% endif %}{% if grupo.total_label %} · {{ grupo.total_label }}{% endif %}</span>
+                </header>
+                <ul class="checkins-lista">
+                    {% for item in grupo.itens %}
+                    <li class="checkins-item">
+                        <div class="checkins-dia" aria-hidden="true">
+                            <strong>{{ item.dia_numero }}</strong>
+                            <span>{{ item.mes_curto }}</span>
+                        </div>
+                        <div class="checkins-info">
+                            <p class="checkins-treino">{{ item.titulo|default('Treino', true) }}</p>
+                            <p class="checkins-quando">
+                                {% if item.dia_relativo %}{{ item.dia_relativo }}, {% endif %}{{ item.dia_semana }}{% if item.dia_semana %}, {% endif %}{{ item.data_label|default('-', true) }}{% if item.hora %} às {{ item.hora }}{% endif %}
+                            </p>
+                            <span class="aluno-historico-origem aluno-historico-origem-{{ item.origem_slug|default('aluno', true) }}">{{ item.origem|default('', true) }}</span>
+                        </div>
+                        <div class="checkins-duracao">
+                            {% if item.duracao %}
+                            <strong>{{ item.duracao }}</strong>
+                            <span>{% if item.duracao_medida %}duração{% else %}tempo informado{% endif %}</span>
+                            {% else %}
+                            <strong class="checkins-duracao-vazia">—</strong>
+                            <span>sem tempo</span>
+                            {% endif %}
+                        </div>
+                        {% if item.execucao_id %}
+                        <details class="checkin-editar">
+                            <summary>Editar</summary>
+                            <form class="checkin-editar-form" action="/aluno/checkin/{{ item.execucao_id }}/ajustar" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <label>Tempo (min)
+                                    <input name="minutos" type="number" min="0" max="600" inputmode="numeric" value="{{ item.duracao_minutos }}">
+                                </label>
+                                <label>Dia
+                                    <input name="data" type="date" value="{{ item.fim_data }}" max="{{ hoje_iso }}" min="{{ checkin_data_minima }}">
+                                </label>
+                                <label>Terminou às
+                                    <input name="hora" type="time" value="{{ item.fim_hora }}">
+                                </label>
+                                <button class="ui-btn ui-btn-primary" type="submit">Salvar</button>
+                            </form>
+                        </details>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endfor %}
+            {% else %}
+            <section class="checkins-mes checkins-vazio ui-card">
+                <h2>Nenhum check-in ainda</h2>
+                <p>Assim que você concluir um treino ou seu personal confirmar um check-in, ele aparece aqui.</p>
+                <a class="button ui-btn ui-btn-primary" href="{{ aluno_treinos_url|default('/aluno/treinos', true) }}">Ver meus treinos</a>
+            </section>
+            {% endif %}
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('Treinos', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page treinos-page page-treinos">
+    {% set pagina_ativa = pagina_ativa|default('treinos', true) %}
+    {% set visualizar_treino_base = visualizar_treino_url_base|default('/treinos/visualizar', true) %}
+    {% set editar_treino_base = editar_treino_url_base|default('/treinos/editar', true) %}
+    {% set excluir_treino_base = excluir_treino_url_base|default('/treinos/excluir', true) %}
+    {% set exercicios_lista = exercicios|default([], true) %}
+    {% set csrf_form_token = form_csrf_token|default('', true) %}
+    {% if csrf_token is defined %}
+        {% set csrf_form_token = csrf_token %}
+    {% endif %}
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">
+                    <span>{{ marca_nome|default('', true) }}</span>
+                </a>
+                <p class="sidebar-user">{{ profissional_nome|default('', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ home_url|default(url_for('index'), true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Treinos</h1>
+                    <p class="dashboard-subtitle">Gerencie planilhas de treino dos alunos</p>
+                </div>
+
+                <a class="button ui-btn ui-btn-primary dashboard-add-button" href="#novo-treino-modal">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    Criar treino
+                </a>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="treinos-shell" aria-label="Treinos por aluno">
+                <div class="treinos-content">
+                    <section>
+                        <h2 class="treinos-column-title">Alunos</h2>
+
+                        <form class="treinos-student-search" action="{{ treinos_url|default('/treinos', true) }}" method="get">
+                            <label class="sr-only" for="treinos-busca-aluno">Pesquisar aluno</label>
+                            <div class="treinos-modal-row treinos-search-row">
+                                <input id="treinos-busca-aluno" name="busca_aluno" type="search" placeholder="{% if aluno_selecionado %}Buscar outro aluno{% else %}Digite para buscar aluno{% endif %}" value="{{ busca_aluno|default('', true) }}" autocomplete="off">
+                            </div>
+                            <div class="treinos-student-suggestions" id="treinos-sugestoes-alunos" aria-label="Sugestões de alunos"></div>
+                        </form>
+                        {% if aluno_selecionado or busca_aluno|default('', true) %}
+                        <a class="treinos-clear-student-filter" href="{{ treinos_url|default('/treinos', true) }}">Ver lista completa</a>
+                        {% endif %}
+
+                        <div class="treinos-list">
+                            {# Com aluno selecionado, renderiza todos os alunos (os demais ficam ocultos) para que a busca encontre outro aluno sem recarregar. #}
+                            {% if aluno_selecionado and alunos %}
+                                {% set lista_alunos_treino = alunos %}
+                            {% else %}
+                                {% set lista_alunos_treino = alunos_visiveis|default(alunos, true) %}
+                            {% endif %}
+                            {% if lista_alunos_treino %}
+                                {% for aluno in lista_alunos_treino %}
+                                {% set oculto_por_padrao = aluno_selecionado and aluno.id != aluno_selecionado.id %}
+                                <a class="treinos-list-item {% if aluno_selecionado and aluno.id == aluno_selecionado.id %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno.id }}" data-student-name="{{ aluno.nome|lower }}"{% if oculto_por_padrao %} data-default-hidden="1" style="display: none;"{% endif %}>
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.9"/>
+                                        <path d="M3.5 19C4.2 16.6 6.3 15 9 15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                                    </svg>
+                                    <span>{{ aluno.nome }}</span>
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                                <div class="treinos-list-item">
+                                    <span>Nenhum aluno encontrado</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </section>
+
+                    <section>
+                        <div class="treinos-panel-header">
+                            {% if aluno_selecionado %}
+                            <h2 class="treinos-panel-heading">Treinos de {{ aluno_selecionado.nome }}</h2>
+                            {% else %}
+                            <h2 class="treinos-panel-heading">Treinos</h2>
+                            {% endif %}
+                        </div>
+
+                        <div class="treinos-panel ui-card">
+                            {% if aluno_selecionado %}
+                                {% if treinos %}
+                                    {% for treino in treinos %}
+                                    <article class="treinos-workout-block ui-card">
+                                        <h3 class="treinos-workout-title">{{ treino.nome|default('Treino', true) }}</h3>
+
+                                        {% if treino.exercicios and treino.exercicios|length > 0 %}
+                                            <div class="treinos-workout-table-head" aria-hidden="true">
+                                                <span>Exercício</span>
+                                                <span>Execução</span>
+                                            </div>
+                                            <div class="treinos-workout-table">
+                                            {% for exercicio in treino.exercicios %}
+                                            <div class="treinos-workout-line">
+                                                <div class="treinos-exercise-main">
+                                                    {% if exercicio.imagem_url %}
+                                                    <button type="button" class="treinos-exercise-thumb treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}" aria-label="Ver execução de {{ exercicio.nome|default('exercício', true) }}">
+                                                        <img src="{{ exercicio.imagem_url }}" alt="{{ exercicio.nome|default('Exercício', true) }}">
+                                                    </button>
+                                                    {% elif exercicio.video_url %}
+                                                    <button type="button" class="treinos-exercise-thumb treinos-exercise-thumb-empty treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="" data-execution-video="{{ exercicio.video_url }}" aria-label="Ver execução de {{ exercicio.nome|default('exercício', true) }}">Ver</button>
+                                                    {% endif %}
+                                                    <div>
+                                                        <strong>{{ exercicio.nome|default('Exercício', true) }}</strong>
+                                                        {% if exercicio.imagem_url or exercicio.video_url %}
+                                                        <button type="button" class="treinos-exercise-media-link treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}">Ver execução</button>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <span class="treinos-exercise-status treinos-exercise-status-{{ 'concluido' if exercicio.status_concluido else 'pendente' }}">
+                                                    {{ 'Concluído pelo aluno' if exercicio.status_concluido else 'Pendente' }}
+                                                </span>
+                                                {% if exercicio.prescricao %}
+                                                <span class="treinos-exercise-prescription">{{ exercicio.prescricao }}</span>
+                                                {% else %}
+                                                <span class="treinos-exercise-prescription treinos-exercise-prescription-empty">-</span>
+                                                {% endif %}
+                                                {% if exercicio.carga %}
+                                                <span class="treinos-exercise-prescription">Carga: {{ exercicio.carga }}</span>
+                                                {% endif %}
+                                                {% if exercicio.descanso %}
+                                                <span class="treinos-exercise-prescription">Descanso: {{ exercicio.descanso }}</span>
+                                                {% endif %}
+                                                <span class="treinos-exercise-prescription">
+                                                    {% if exercicio.dias_semana_labels %}{{ exercicio.dias_semana_labels|join(' · ') }}{% else %}Todos os dias{% endif %}
+                                                </span>
+                                            </div>
+                                            {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <div class="treinos-workout-line">
+                                                <strong>{{ treino.exercicio_nome|default('Sem exercícios cadastrados', true) }}</strong>
+                                                {% if treino.prescricao %}
+                                                <span class="treinos-exercise-prescription">{{ treino.prescricao }}</span>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+
+                                        {% if treino.observacoes %}
+                                        <div class="treinos-workout-notes">
+                                            <span>Observações</span>
+                                            <p>{{ treino.observacoes }}</p>
+                                        </div>
+                                        {% endif %}
+
+                                        <div class="treinos-workout-actions">
+                                            {% if treino.id %}
+                                                <a class="treinos-workout-action" href="{{ treino.exportar_pdf_url|default('/treinos/' ~ treino.id ~ '/pdf', true) }}">Baixar PDF</a>
+                                                <a class="treinos-workout-action" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id if aluno_selecionado else '' }}&editar_treino_id={{ treino.id }}#editar-treino-modal">Editar treino</a>
+                                                {# Check-in do TREINO pelo personal. Antes so existia check-in de AULA
+                                                   (concluir um agendamento), o que deixava o personal sem registrar um
+                                                   treino feito junto com o aluno. #}
+                                                {# O botao abre o dialogo de check-in (dia, hora e tempo), para o
+                                                   personal lancar tambem um treino feito em dia anterior. #}
+                                                <button class="treinos-workout-action treinos-checkin-open" type="button"
+                                                        data-checkin-action="{{ checkin_treino_base|default('/treinos', true) }}/{{ treino.id }}/checkin"
+                                                        data-checkin-treino="{{ treino.nome }}">Registrar check-in</button>
+                                                <form class="treinos-workout-action-form" action="{{ arquivar_treino_base|default('/treinos/arquivar', true) }}/{{ treino.id }}" method="post" onsubmit="return confirm('Mover este treino para o historico? Ele deixara de aparecer para o aluno.');">
+                                                    {% if csrf_form_token %}
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                                                    {% endif %}
+                                                    <input type="hidden" name="aluno_id" value="{{ aluno_selecionado.id if aluno_selecionado else '' }}">
+                                                    <button class="treinos-workout-action" type="submit">Arquivar treino</button>
+                                                </form>
+                                                <a class="treinos-workout-action" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id if aluno_selecionado else '' }}&copiar_treino_id={{ treino.id }}#copiar-treino-modal">Copiar para outro aluno</a>
+                                                <a class="treinos-workout-action treinos-workout-action-danger" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id if aluno_selecionado else '' }}&excluir_treino_id={{ treino.id }}#excluir-treino-modal">Excluir treino</a>
+                                            {% else %}
+                                                <span class="treinos-workout-action" aria-disabled="true">Baixar PDF</span>
+                                                <span class="treinos-workout-action" aria-disabled="true">Editar treino</span>
+                                                <span class="treinos-workout-action" aria-disabled="true">Registrar check-in</span>
+                                                <span class="treinos-workout-action" aria-disabled="true">Arquivar treino</span>
+                                                <span class="treinos-workout-action" aria-disabled="true">Copiar para outro aluno</span>
+                                                <span class="treinos-workout-action treinos-workout-action-danger" aria-disabled="true">Excluir treino</span>
+                                            {% endif %}
+                                        </div>
+                                    </article>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="treinos-empty-state">
+                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                            <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+                                            <path d="M5 20V18C5 15.8 6.8 14 9 14H15C17.2 14 19 15.8 19 18V20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
+                                        <h3>Nenhum treino</h3>
+                                        <p>Este aluno ainda não possui treinos cadastrados.</p>
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="treinos-empty-state">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/>
+                                        <path d="M5 20V18C5 15.8 6.8 14 9 14H15C17.2 14 19 15.8 19 18V20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                    <h3>Selecione um aluno</h3>
+                                    <p>Escolha um aluno para ver seus treinos</p>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        {% if aluno_selecionado %}
+                        {% set lista_historico_aluno = historico_treinos_aluno|default([], true) %}
+                        <details class="treinos-historico ui-card"{% if request.args.get('historico') == '1' %} open{% endif %}>
+                            <summary class="treinos-historico-summary">
+                                <span>Histórico de treinos de {{ aluno_selecionado.nome }}</span>
+                                <span class="treinos-historico-count">{{ lista_historico_aluno|length }}</span>
+                            </summary>
+                            {% if lista_historico_aluno %}
+                            <ul class="treinos-historico-list">
+                                {% for item in lista_historico_aluno %}
+                                {% set historico_treino_id = item.treino_id|default('', true) %}
+                                {# Hora de inicio e tempo total do treino: o personal precisa ver quanto
+                                   tempo o aluno levou, nao so a data. #}
+                                {% set historico_hora = item.hora|default('', true) %}
+                                {% set historico_duracao = item.duracao|default('', true) %}
+                                {# check-in do personal traz a duração AGENDADA da aula, não a medida #}
+                                {% set historico_medida = item.duracao_medida %}
+                                <li class="treinos-historico-item{% if historico_treino_id %} treinos-historico-item-clicavel{% endif %}">
+                                    {% if historico_treino_id %}
+                                    <a class="treinos-historico-link" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id }}&visualizar_treino_id={{ historico_treino_id }}#visualizar-treino-modal" aria-label="Ver detalhes deste treino">
+                                        <span class="treinos-historico-data">{{ item.data_label|default('-', true) }}</span>
+                                        <span class="treinos-historico-titulo">{{ item.titulo|default('Treino', true) }}</span>
+                                        <span class="treinos-historico-tempo{% if not historico_hora and not historico_duracao %} treinos-historico-tempo-vazio{% endif %}"
+                                              title="{% if historico_duracao %}{% if historico_medida %}Tempo medido pelo cronômetro do aluno{% else %}Duração agendada da aula{% endif %}{% else %}Sem tempo registrado{% endif %}">
+                                            {%- if historico_hora %}{{ historico_hora }}{% endif -%}
+                                            {%- if historico_hora and historico_duracao %} · {% endif -%}
+                                            {%- if historico_duracao %}{% if historico_medida %}⏱ {{ historico_duracao }}{% else %}{{ historico_duracao }} (agendado){% endif %}{% endif -%}
+                                            {%- if not historico_hora and not historico_duracao %}tempo nao registrado{% endif -%}
+                                        </span>
+                                        <span class="treinos-historico-origem treinos-historico-origem-{{ item.origem_slug|default('aluno', true) }}">{{ item.origem|default('', true) }}</span>
+                                    </a>
+                                    {% else %}
+                                    <span class="treinos-historico-data">{{ item.data_label|default('-', true) }}</span>
+                                    <span class="treinos-historico-titulo">{{ item.titulo|default('Treino', true) }}</span>
+                                    <span class="treinos-historico-tempo{% if not historico_hora and not historico_duracao %} treinos-historico-tempo-vazio{% endif %}"
+                                          title="{% if historico_duracao %}{% if historico_medida %}Tempo medido pelo cronômetro do aluno{% else %}Duração agendada da aula{% endif %}{% else %}Sem tempo registrado{% endif %}">
+                                        {%- if historico_hora %}{{ historico_hora }}{% endif -%}
+                                        {%- if historico_hora and historico_duracao %} · {% endif -%}
+                                        {%- if historico_duracao %}{% if historico_medida %}⏱ {{ historico_duracao }}{% else %}{{ historico_duracao }} (agendado){% endif %}{% endif -%}
+                                        {%- if not historico_hora and not historico_duracao %}tempo nao registrado{% endif -%}
+                                    </span>
+                                    <span class="treinos-historico-origem treinos-historico-origem-{{ item.origem_slug|default('aluno', true) }}">{{ item.origem|default('', true) }}</span>
+                                    {% endif %}
+                                    {% if item.execucao_id %}
+                                    {# Edita qualquer check-in, feito pelo aluno ou pelo personal. #}
+                                    <details class="checkin-editar">
+                                        <summary>Editar</summary>
+                                        <form class="checkin-editar-form" action="/agenda/treino/{{ item.execucao_id }}/ajustar" method="post">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="voltar" value="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id }}">
+                                            <label>Tempo (min)
+                                                <input name="minutos" type="number" min="0" max="600" inputmode="numeric" value="{{ item.duracao_minutos }}">
+                                            </label>
+                                            <label>Dia
+                                                <input name="data" type="date" value="{{ item.fim_data }}" max="{{ hoje_iso }}" min="{{ checkin_data_minima }}">
+                                            </label>
+                                            <label>Terminou às
+                                                <input name="hora" type="time" value="{{ item.fim_hora }}">
+                                            </label>
+                                            <button class="ui-btn ui-btn-primary" type="submit">Salvar</button>
+                                            <button class="ui-btn button-danger" type="button"
+                                                    data-remover-checkin="{{ url_for('agenda_remover_checkin_treino', execucao_id=item.execucao_id) }}"
+                                                    data-resumo-checkin="{{ item.titulo }} · {{ item.data_label }}{% if item.fim_hora %} · término às {{ item.fim_hora }}{% elif historico_hora %} · {{ historico_hora }}{% endif %}">
+                                                Excluir check-in
+                                            </button>
+                                        </form>
+                                    </details>
+                                    {% endif %}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
+                            <p class="treinos-historico-empty">Este aluno ainda não concluiu nenhum treino nem teve check-in registrado.</p>
+                            {% endif %}
+                        </details>
+
+                        {% set lista_arquivados_aluno = treinos_arquivados_aluno|default([], true) %}
+                        <details class="treinos-historico ui-card">
+                            <summary class="treinos-historico-summary">
+                                <span>Treinos arquivados de {{ aluno_selecionado.nome }}</span>
+                                <span class="treinos-historico-count">{{ lista_arquivados_aluno|length }}</span>
+                            </summary>
+                            {% if lista_arquivados_aluno %}
+                            <ul class="treinos-historico-list">
+                                {% for treino_arquivado in lista_arquivados_aluno %}
+                                <li class="treinos-historico-item treinos-historico-item-clicavel">
+                                    <a class="treinos-historico-link" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id }}&visualizar_treino_id={{ treino_arquivado.id }}#visualizar-treino-modal" aria-label="Ver detalhes deste treino">
+                                        <span class="treinos-historico-data">{{ treino_arquivado.atualizado_em|default('-', true) }}</span>
+                                        <span class="treinos-historico-titulo">{{ treino_arquivado.nome|default('Treino', true) }}</span>
+                                        {# coluna vazia só para o selo cair na mesma coluna do histórico acima #}
+                                        <span class="treinos-historico-tempo"></span>
+                                        <span class="treinos-historico-origem treinos-historico-origem-arquivado">Arquivado</span>
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
+                            <p class="treinos-historico-empty">Nenhum treino arquivado para este aluno.</p>
+                            {% endif %}
+                        </details>
+                        {% endif %}
+                    </section>
+                </div>
+            </section>
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="treinos-filtros" class="ui-form">
+                    <input type="hidden" name="profissional_id" value="{{ profissional_id|default('', true) }}">
+                    <input type="hidden" name="empresa_id" value="{{ empresa_id|default('', true) }}">
+                    <input type="hidden" name="aluno_id" value="{{ aluno_selecionado.id if aluno_selecionado else '' }}">
+                </form>
+            </section>
+        </main>
+    </div>
+
+    {# Check-in do treino pelo personal: hoje (padrao) ou em um dia anterior. #}
+    {% if aluno_selecionado and historico_treinos_aluno %}
+    <dialog class="treinos-checkin-dialog" id="excluir-checkin-dialog" aria-labelledby="excluir-checkin-titulo" aria-describedby="excluir-checkin-resumo excluir-checkin-aviso">
+        <form method="post" id="excluir-checkin-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="voltar" value="{{ url_for('treinos', aluno_id=aluno_selecionado.id, historico=1) }}">
+            <h2 id="excluir-checkin-titulo">Excluir check-in?</h2>
+            <p class="treinos-checkin-sub" id="excluir-checkin-resumo"></p>
+            <p id="excluir-checkin-aviso">Este registro será excluído do histórico do aluno.</p>
+            <div class="treinos-checkin-acoes">
+                <button type="button" class="treinos-checkin-cancelar" id="excluir-checkin-cancelar" autofocus>Cancelar</button>
+                <button type="submit" class="ui-btn button-danger">Excluir check-in</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        (function () {
+            var dialog = document.getElementById('excluir-checkin-dialog');
+            var form = document.getElementById('excluir-checkin-form');
+            var resumo = document.getElementById('excluir-checkin-resumo');
+            document.querySelectorAll('[data-remover-checkin]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    form.action = button.dataset.removerCheckin;
+                    resumo.textContent = button.dataset.resumoCheckin;
+                    dialog.showModal();
+                });
+            });
+            document.getElementById('excluir-checkin-cancelar').addEventListener('click', function () {
+                dialog.close();
+            });
+        })();
+    </script>
+    {% endif %}
+
+    <dialog class="treinos-checkin-dialog" id="treinos-checkin-dialog" aria-labelledby="treinos-checkin-titulo">
+        <form method="post" action="" id="treinos-checkin-form">
+            {% if csrf_form_token %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+            {% endif %}
+            <input type="hidden" name="aluno_id" value="{{ aluno_selecionado.id if aluno_selecionado else '' }}">
+            <h2 id="treinos-checkin-titulo">Registrar check-in</h2>
+            <p class="treinos-checkin-sub" id="treinos-checkin-treino">{{ aluno_selecionado.nome if aluno_selecionado else '' }}</p>
+            <div class="treinos-checkin-grid">
+                <label>Dia do treino
+                    <input type="date" name="data" id="treinos-checkin-data" required value="{{ hoje_iso }}" max="{{ hoje_iso }}" min="{{ checkin_data_minima }}">
+                </label>
+                <label>Terminou às
+                    <input type="time" name="hora" id="treinos-checkin-hora">
+                </label>
+                <label>Tempo (min)
+                    <input type="number" name="minutos" min="0" max="600" inputmode="numeric" placeholder="opcional">
+                </label>
+            </div>
+            <div class="treinos-checkin-atalhos" aria-label="Atalhos de dia">
+                <button type="button" data-dias="0">Hoje</button>
+                <button type="button" data-dias="1">Ontem</button>
+                <button type="button" data-dias="2">Anteontem</button>
+            </div>
+            <div class="treinos-checkin-acoes">
+                <button type="button" class="treinos-checkin-cancelar" id="treinos-checkin-cancelar">Cancelar</button>
+                <button type="submit" class="treinos-checkin-salvar">Registrar check-in</button>
+            </div>
+        </form>
+    </dialog>
+    <style>
+        .treinos-checkin-open { width:100%; cursor:pointer; }
+        .treinos-checkin-dialog { position:fixed; inset:0; margin:auto; height:fit-content; max-height:calc(100vh - 32px); overflow:auto; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; border:1px solid rgba(255,255,255,.12); border-radius:14px; background:#16161c; color:#f3f3f5; padding:1.25rem 1.35rem; width:min(440px, calc(100vw - 32px)); box-shadow:0 20px 60px rgba(0,0,0,.55); }
+        .treinos-checkin-dialog::backdrop { background:rgba(0,0,0,.6); }
+        .treinos-checkin-dialog h2 { margin:0; font-size:1.1rem; }
+        .treinos-checkin-sub { margin:.2rem 0 1rem; font-size:.85rem; color:rgba(255,255,255,.62); }
+        .treinos-checkin-grid { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+        .treinos-checkin-grid label { display:flex; flex-direction:column; gap:.3rem; font-size:.76rem; font-weight:600; color:rgba(255,255,255,.7); }
+        .treinos-checkin-grid label:first-child { grid-column:1 / -1; }
+        .treinos-checkin-grid input { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); border-radius:9px; color:#f3f3f5; padding:.6rem .7rem; font-size:.95rem; font-family:inherit; color-scheme:dark; min-width:0; }
+        .treinos-checkin-atalhos { display:flex; gap:.4rem; margin-top:.75rem; }
+        .treinos-checkin-atalhos button { flex:1; padding:.45rem .3rem; border-radius:99px; border:1px solid rgba(255,255,255,.14); background:transparent; color:rgba(255,255,255,.75); font-size:.8rem; font-weight:700; cursor:pointer; }
+        .treinos-checkin-atalhos button:hover, .treinos-checkin-atalhos button.is-atual { border-color:rgba(255,90,10,.5); background:rgba(255,90,10,.12); color:#ff8a3d; }
+        .treinos-checkin-acoes { display:flex; justify-content:flex-end; gap:.5rem; margin-top:1.1rem; }
+        .treinos-checkin-acoes button { padding:.65rem 1rem; border-radius:9px; font-weight:700; font-size:.9rem; cursor:pointer; }
+        .treinos-checkin-dialog button { font-family:inherit; text-transform:none; letter-spacing:normal; min-height:0; line-height:1.2; }
+        .treinos-checkin-cancelar { background:transparent; border:1px solid rgba(255,255,255,.14); color:rgba(255,255,255,.75); }
+        .treinos-checkin-salvar { background:#ff5a0a; border:0; color:#fff; }
+    </style>
+    <script>
+        (function () {
+            var dialog = document.getElementById('treinos-checkin-dialog');
+            var form = document.getElementById('treinos-checkin-form');
+            if (!dialog || !form || typeof dialog.showModal !== 'function') return;
+            var dataEl = document.getElementById('treinos-checkin-data');
+            var horaEl = document.getElementById('treinos-checkin-hora');
+            var subEl = document.getElementById('treinos-checkin-treino');
+            var alunoNome = subEl.textContent;
+            var atalhos = [].slice.call(dialog.querySelectorAll('[data-dias]'));
+            function p(n) { return (n < 10 ? '0' : '') + n; }
+            function iso(d) { return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+            function marcarAtalho() {
+                atalhos.forEach(function (b) {
+                    var d = new Date(); d.setDate(d.getDate() - parseInt(b.getAttribute('data-dias'), 10));
+                    b.classList.toggle('is-atual', iso(d) === dataEl.value);
+                });
+            }
+            atalhos.forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var d = new Date(); d.setDate(d.getDate() - parseInt(b.getAttribute('data-dias'), 10));
+                    dataEl.value = iso(d);
+                    marcarAtalho();
+                });
+            });
+            dataEl.addEventListener('change', marcarAtalho);
+            [].slice.call(document.querySelectorAll('.treinos-checkin-open')).forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    form.action = btn.getAttribute('data-checkin-action');
+                    var treino = btn.getAttribute('data-checkin-treino') || 'Treino';
+                    subEl.textContent = alunoNome ? treino + ' · ' + alunoNome : treino;
+                    form.reset();
+                    var agora = new Date();
+                    dataEl.value = iso(agora);
+                    horaEl.value = p(agora.getHours()) + ':' + p(agora.getMinutes());
+                    marcarAtalho();
+                    dialog.showModal();
+                });
+            });
+            document.getElementById('treinos-checkin-cancelar').addEventListener('click', function () { dialog.close(); });
+        })();
+    </script>
+
+    <section class="treinos-modal-wrap ui-modal-wrap" id="novo-treino-modal" aria-label="Modal novo treino">
+        <a class="treinos-modal-overlay" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal"></a>
+
+        <article class="treinos-modal ui-modal">
+            <header class="treinos-modal-header">
+                <h2>Novo treino</h2>
+                <a class="treinos-modal-close" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal">&times;</a>
+            </header>
+
+            <form id="form-criar-treino" class="treinos-modal-form ui-form" action="{{ criar_treino_url|default('/treinos/novo', true) }}" method="post">
+                {% if csrf_form_token %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                {% endif %}
+                <div class="treinos-modal-row">
+                    <div class="field">
+                        <label for="novo_treino_nome">Nome do treino</label>
+                        <input id="novo_treino_nome" name="nome" type="text" placeholder="Ex: Treino A - Peito e Tríceps" value="{{ form.nome if form is defined else '' }}" required>
+                    </div>
+
+                    <div class="field">
+                        {% set aluno_novo_id = form.aluno_id if form is defined and form.aluno_id else (aluno_selecionado.id if aluno_selecionado else '') %}
+                        {% set aluno_novo_busca = namespace(nome='') %}
+                        {% for aluno in alunos if alunos is defined %}
+                            {% if aluno.id|string == aluno_novo_id|string %}
+                                {% set aluno_novo_busca.nome = aluno.nome %}
+                            {% endif %}
+                        {% endfor %}
+                        <label for="novo_treino_aluno_busca">Aluno</label>
+                        <input id="novo_treino_aluno_busca" list="alunos-cadastrados" type="search" placeholder="Digite para buscar aluno" value="{{ aluno_novo_busca.nome }}" autocomplete="off" required>
+                        <input id="novo_treino_aluno" name="aluno_id" type="hidden" value="{{ aluno_novo_id }}">
+                        <datalist id="alunos-cadastrados">
+                            {% for aluno in alunos if alunos is defined %}
+                            <option value="{{ aluno.nome }}" data-id="{{ aluno.id }}"></option>
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="novo_treino_exercicio_busca">Pesquisar exercício</label>
+                    <div class="treinos-modal-row treinos-search-row">
+                        <input id="novo_treino_exercicio_busca" list="exercicios-cadastrados" type="search" placeholder="Digite para buscar no banco de exercícios">
+                        <input id="novo_treino_execucao" type="text" placeholder="Execução: 4x12">
+                        <input id="novo_treino_carga" type="text" placeholder="Carga: 20kg">
+                        <input id="novo_treino_descanso" type="text" placeholder="Descanso: 60s">
+                        <button class="button ui-btn ui-btn-secondary button-secondary treinos-add-exercise-button" id="adicionar-exercicio-treino" type="button">Incluir</button>
+                    </div>
+                    <datalist id="exercicios-cadastrados">
+                        {% for exercicio in exercicios_lista %}
+                        <option value="{{ exercicio.nome }}" data-id="{{ exercicio.id }}" data-grupo="{{ exercicio.grupo_muscular|default('', true) }}" data-imagem="{{ exercicio.imagem_url|default('', true) }}"></option>
+                        {% endfor %}
+                    </datalist>
+                    <p class="treinos-helper-text">Selecione o exercício, informe a execução se desejar e clique em incluir.</p>
+                </div>
+
+                <div class="field">
+                    <label for="novo_treino_exercicios">Exercícios do treino</label>
+                    <textarea class="treinos-raw-exercises" id="novo_treino_exercicios" name="exercicios_raw" rows="5">{{ form.exercicios_raw if form is defined else '' }}</textarea>
+                    <div class="treinos-exercise-editor" data-target="novo_treino_exercicios" aria-label="Exercícios selecionados"></div>
+                    <p class="treinos-helper-text">Edite o exercício e a execução em campos separados. Se o nome existir no banco de exercícios, a imagem ou vídeo será vinculado automaticamente.</p>
+                </div>
+
+                <div class="field">
+                    <label for="novo_treino_observacoes">Observações</label>
+                    <textarea id="novo_treino_observacoes" name="observacoes" placeholder="Observações sobre o treino...">{{ form.observacoes if form is defined else '' }}</textarea>
+                </div>
+
+                <div class="field">
+                    <label style="display:block;margin-bottom:.5rem;">Dias da semana do treino</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+                        {% for opcao in dias_semana_opcoes %}
+                        <label style="display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .7rem;border:1px solid rgba(255,255,255,.18);border-radius:8px;cursor:pointer;font-size:.85rem;">
+                            <input type="checkbox" name="dias_semana" value="{{ opcao.valor }}"{% if form is defined and form.dias_semana and opcao.valor in form.dias_semana %} checked{% endif %}>
+                            {{ opcao.label }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="treinos-helper-text">Marque os dias em que este treino deve aparecer para o aluno. Se não marcar nenhum, ele aparece todos os dias.</p>
+                </div>
+
+                <button class="button ui-btn ui-btn-primary button-block" type="submit">Criar treino</button>
+            </form>
+        </article>
+    </section>
+
+    {% if treino_visualizacao is defined and treino_visualizacao %}
+    <section class="treinos-modal-wrap ui-modal-wrap" id="visualizar-treino-modal" aria-label="Modal ver treino">
+        <a class="treinos-modal-overlay" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal"></a>
+
+        <article class="treinos-modal ui-modal">
+            <header class="treinos-modal-header">
+                <h2>{{ treino_visualizacao.nome|default('Treino', true) }}</h2>
+                <a class="treinos-modal-close" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal">&times;</a>
+            </header>
+
+            <div class="treinos-modal-form ui-form">
+                <div class="field">
+                    <label>Aluno</label>
+                    <p>{{ treino_visualizacao.aluno_nome|default(aluno_selecionado.nome if aluno_selecionado else 'Aluno', true) }}</p>
+                </div>
+
+                <div class="field">
+                    <label>Exercícios</label>
+                    {% if treino_visualizacao.exercicios_lista %}
+                        {% for exercicio in treino_visualizacao.exercicios_lista %}
+                        <div class="treinos-workout-line">
+                            <div class="treinos-exercise-main">
+                                {% if exercicio.imagem_url %}
+                                <button type="button" class="treinos-exercise-thumb treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}" aria-label="Ver execução de {{ exercicio.nome|default('exercício', true) }}">
+                                    <img src="{{ exercicio.imagem_url }}" alt="{{ exercicio.nome|default('Exercício', true) }}">
+                                </button>
+                                {% elif exercicio.video_url %}
+                                <button type="button" class="treinos-exercise-thumb treinos-exercise-thumb-empty treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="" data-execution-video="{{ exercicio.video_url }}" aria-label="Ver execução de {{ exercicio.nome|default('exercício', true) }}">Ver</button>
+                                {% endif %}
+                                <div>
+                                    <strong>{{ exercicio.nome|default('Exercício', true) }}</strong>
+                                    {% if exercicio.imagem_url or exercicio.video_url %}
+                                    <button type="button" class="treinos-exercise-media-link treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}">Ver execução</button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <span class="treinos-exercise-status treinos-exercise-status-{{ 'concluido' if exercicio.status_concluido else 'pendente' }}">
+                                {{ 'Concluído pelo aluno' if exercicio.status_concluido else 'Pendente' }}
+                            </span>
+                            {% if exercicio.prescricao %}
+                            <span class="treinos-exercise-prescription">{{ exercicio.prescricao }}</span>
+                            {% endif %}
+                            {% if exercicio.carga %}
+                            <span class="treinos-exercise-prescription">Carga: {{ exercicio.carga }}</span>
+                            {% endif %}
+                            {% if exercicio.descanso %}
+                            <span class="treinos-exercise-prescription">Descanso: {{ exercicio.descanso }}</span>
+                            {% endif %}
+                            <span class="treinos-exercise-prescription">
+                                {% if exercicio.dias_semana_labels %}{{ exercicio.dias_semana_labels|join(' · ') }}{% else %}Todos os dias{% endif %}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <p class="treinos-helper-text">Nenhum exercício cadastrado neste treino.</p>
+                    {% endif %}
+                </div>
+
+                {% if treino_visualizacao.observacoes %}
+                <div class="field">
+                    <label>Observações</label>
+                    <p>{{ treino_visualizacao.observacoes }}</p>
+                </div>
+                {% endif %}
+
+                <a class="button ui-btn ui-btn-primary button-block" href="{{ treinos_url|default('/treinos', true) }}?aluno_id={{ aluno_selecionado.id if aluno_selecionado else treino_visualizacao.aluno_id }}&editar_treino_id={{ treino_visualizacao.id }}#editar-treino-modal">Editar treino</a>
+            </div>
+        </article>
+    </section>
+    {% endif %}
+
+    {% if treino_edicao is defined and treino_edicao %}
+    <section class="treinos-modal-wrap ui-modal-wrap" id="editar-treino-modal" aria-label="Modal editar treino">
+        <a class="treinos-modal-overlay" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal"></a>
+
+        <article class="treinos-modal ui-modal">
+            <header class="treinos-modal-header">
+                <h2>Editar treino</h2>
+                <a class="treinos-modal-close" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal">&times;</a>
+            </header>
+
+            <form class="treinos-modal-form ui-form" action="{{ editar_treino_base }}/{{ treino_edicao.id }}" method="post">
+                {% if csrf_form_token %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                {% endif %}
+                <input type="hidden" name="treino_id" value="{{ treino_edicao.id }}">
+
+                <div class="treinos-modal-row">
+                    <div class="field">
+                        <label for="editar_treino_nome">Nome do treino</label>
+                        <input id="editar_treino_nome" name="nome" type="text" value="{{ treino_edicao.nome|default('', true) }}" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="editar_treino_aluno">Aluno</label>
+                        <select id="editar_treino_aluno" name="aluno_id" required>
+                            <option value="">Selecione um aluno</option>
+                            {% for aluno in alunos if alunos is defined %}
+                            <option value="{{ aluno.id }}" {% if (treino_edicao.aluno_id is defined and treino_edicao.aluno_id|string == aluno.id|string) or (aluno_selecionado and aluno_selecionado.id|string == aluno.id|string) %}selected{% endif %}>{{ aluno.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="editar_treino_exercicio_busca">Pesquisar exercício</label>
+                    <div class="treinos-modal-row treinos-search-row">
+                        <input id="editar_treino_exercicio_busca" list="exercicios-cadastrados" type="search" placeholder="Digite para buscar no banco de exercícios">
+                        <input id="editar_treino_execucao" type="text" placeholder="Execução: 4x12">
+                        <input id="editar_treino_carga" type="text" placeholder="Carga: 20kg">
+                        <input id="editar_treino_descanso" type="text" placeholder="Descanso: 60s">
+                        <button class="button ui-btn ui-btn-secondary button-secondary treinos-add-exercise-button" id="adicionar-exercicio-treino-edicao" type="button">Incluir</button>
+                    </div>
+                    <p class="treinos-helper-text">Selecione o exercício, informe a execução se desejar e clique em incluir.</p>
+                </div>
+
+                <div class="field">
+                    <label for="editar_treino_exercicios">Exercícios do treino</label>
+                    <textarea class="treinos-raw-exercises" id="editar_treino_exercicios" name="exercicios_raw" rows="5">{{ treino_edicao.exercicios_raw|default('', true) }}</textarea>
+                    <div class="treinos-exercise-editor" data-target="editar_treino_exercicios" aria-label="Exercícios selecionados"></div>
+                    <p class="treinos-helper-text">Edite o exercício e a execução em campos separados. Se o nome existir no banco de exercícios, a imagem ou vídeo será vinculado automaticamente.</p>
+                </div>
+
+                <div class="field">
+                    <label for="editar_treino_observacoes">Observações</label>
+                    <textarea id="editar_treino_observacoes" name="observacoes" placeholder="Observações sobre o treino...">{{ treino_edicao.observacoes|default('', true) }}</textarea>
+                </div>
+
+                <div class="field">
+                    <label style="display:block;margin-bottom:.5rem;">Dias da semana do treino</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+                        {% for opcao in dias_semana_opcoes %}
+                        <label style="display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .7rem;border:1px solid rgba(255,255,255,.18);border-radius:8px;cursor:pointer;font-size:.85rem;">
+                            <input type="checkbox" name="dias_semana" value="{{ opcao.valor }}"{% if treino_edicao.dias_semana and opcao.valor in treino_edicao.dias_semana %} checked{% endif %}>
+                            {{ opcao.label }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="treinos-helper-text">Marque os dias em que este treino deve aparecer para o aluno. Se não marcar nenhum, ele aparece todos os dias.</p>
+                </div>
+
+                <button class="button ui-btn ui-btn-primary button-block" type="submit">Salvar alterações</button>
+            </form>
+        </article>
+    </section>
+    {% endif %}
+
+    {% if treino_exclusao is defined and treino_exclusao %}
+    <section class="treinos-modal-wrap ui-modal-wrap" id="excluir-treino-modal" aria-label="Modal excluir treino">
+        <a class="treinos-modal-overlay" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal"></a>
+
+        <article class="treinos-modal ui-modal">
+            <header class="treinos-modal-header">
+                <h2>Excluir treino</h2>
+                <a class="treinos-modal-close" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}" aria-label="Fechar modal">&times;</a>
+            </header>
+
+            <form class="treinos-modal-form ui-form" action="{{ excluir_treino_base }}/{{ treino_exclusao.id }}" method="post">
+                {% if csrf_form_token %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                {% endif %}
+                <input type="hidden" name="treino_id" value="{{ treino_exclusao.id }}">
+                <input type="hidden" name="aluno_id" value="{{ aluno_selecionado.id if aluno_selecionado else '' }}">
+
+                <p class="treinos-confirm-copy">
+                    Você tem certeza de que deseja excluir o treino <strong>{{ treino_exclusao.nome|default('sem nome', true) }}</strong>? Esta ação não pode ser desfeita.
+                </p>
+
+                <div class="treinos-confirm-actions">
+                    <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ treinos_url|default('/treinos', true) }}{% if aluno_selecionado %}?aluno_id={{ aluno_selecionado.id }}{% endif %}">Cancelar</a>
+                    <button class="button ui-btn button-danger" type="submit">Excluir treino</button>
+                </div>
+            </form>
+        </article>
+    </section>
+    {% endif %}
+
+    {% if treino_copia is defined and treino_copia %}
+    {% set url_fechar_copia = treinos_url|default('/treinos', true) ~ ('?aluno_id=' ~ aluno_selecionado.id if aluno_selecionado else '') %}
+    <section class="treinos-modal-wrap ui-modal-wrap" id="copiar-treino-modal" aria-label="Modal copiar treino">
+        <a class="treinos-modal-overlay" href="{{ url_fechar_copia }}" aria-label="Fechar modal"></a>
+
+        <article class="treinos-modal ui-modal">
+            <header class="treinos-modal-header">
+                <h2>Copiar treino para outro aluno</h2>
+                <a class="treinos-modal-close" href="{{ url_fechar_copia }}" aria-label="Fechar modal">&times;</a>
+            </header>
+
+            <form class="treinos-modal-form ui-form" action="{{ copiar_treino_base|default('/treinos/copiar', true) }}/{{ treino_copia.id }}" method="post">
+                {% if csrf_form_token %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                {% endif %}
+                <input type="hidden" name="aluno_id" value="{{ aluno_selecionado.id if aluno_selecionado else treino_copia.aluno_id }}">
+
+                <p class="treinos-confirm-copy">
+                    O treino <strong>{{ treino_copia.nome|default('sem nome', true) }}</strong> ({{ treino_copia.exercicios_lista|default([], true)|length }} exercícios) será copiado com séries, cargas, descansos e dias da semana. A cópia é independente: editar uma não altera a outra.
+                </p>
+
+                <div class="field">
+                    <label for="copiar_treino_aluno">Copiar para o aluno</label>
+                    <select id="copiar_treino_aluno" name="aluno_destino_id" required>
+                        <option value="">Selecione o aluno</option>
+                        {% for aluno in alunos if aluno.id|string != treino_copia.aluno_id|string %}
+                        <option value="{{ aluno.id }}">{{ aluno.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="copiar_treino_nome">Nome do treino no novo aluno</label>
+                    <input id="copiar_treino_nome" name="nome" type="text" value="{{ treino_copia.nome }}">
+                </div>
+
+                <div class="treinos-confirm-actions">
+                    <a class="button ui-btn ui-btn-secondary button-secondary" href="{{ url_fechar_copia }}">Cancelar</a>
+                    <button class="button ui-btn ui-btn-primary" type="submit">Copiar treino</button>
+                </div>
+            </form>
+        </article>
+    </section>
+    {% endif %}
+
+    {% include "_execucao_exercicio_modal.html" %}
+
+    <script>
+        (function () {
+            var DIAS_SEMANA_OPCOES = {{ dias_semana_opcoes|default([], true)|tojson }};
+            var search = document.getElementById('novo_treino_exercicio_busca');
+            var execution = document.getElementById('novo_treino_execucao');
+            var load = document.getElementById('novo_treino_carga');
+            var rest = document.getElementById('novo_treino_descanso');
+            var addButton = document.getElementById('adicionar-exercicio-treino');
+            var target = document.getElementById('novo_treino_exercicios');
+            var editSearch = document.getElementById('editar_treino_exercicio_busca');
+            var editExecution = document.getElementById('editar_treino_execucao');
+            var editLoad = document.getElementById('editar_treino_carga');
+            var editRest = document.getElementById('editar_treino_descanso');
+            var editAddButton = document.getElementById('adicionar-exercicio-treino-edicao');
+            var editTarget = document.getElementById('editar_treino_exercicios');
+            var createForm = document.getElementById('form-criar-treino');
+            var studentTrainingInput = document.getElementById('novo_treino_aluno_busca');
+            var studentTrainingId = document.getElementById('novo_treino_aluno');
+            var studentSearch = document.getElementById('treinos-busca-aluno');
+            var studentSuggestions = document.getElementById('treinos-sugestoes-alunos');
+            var studentItems = Array.prototype.slice.call(document.querySelectorAll('.treinos-list-item'));
+            var studentOptions = Array.prototype.slice.call(document.querySelectorAll('#alunos-cadastrados option'));
+            var exerciseCatalog = document.getElementById('exercicios-cadastrados');
+
+            function findExerciseImage(name) {
+                if (!exerciseCatalog || !name) {
+                    return '';
+                }
+                var normalized = name.trim().toLowerCase();
+                var options = Array.prototype.slice.call(exerciseCatalog.querySelectorAll('option'));
+                var match = options.find(function (option) {
+                    return (option.value || '').trim().toLowerCase() === normalized;
+                });
+                return match ? (match.getAttribute('data-imagem') || '') : '';
+            }
+
+            if (studentSearch && studentItems.length) {
+                function normalizeText(value) {
+                    return (value || '')
+                        .toString()
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .trim()
+                        .toLowerCase();
+                }
+
+                function filterStudents() {
+                    var term = normalizeText(studentSearch.value);
+                    var firstMatch = null;
+                    var matches = [];
+
+                    studentItems.forEach(function (item) {
+                        var name = normalizeText(item.getAttribute('data-student-name') || item.textContent);
+                        var visible = term
+                            ? name.indexOf(term) !== -1
+                            : item.getAttribute('data-default-hidden') !== '1';
+                        item.style.display = visible ? '' : 'none';
+                        if (visible && !firstMatch && item.tagName.toLowerCase() === 'a') {
+                            firstMatch = item;
+                        }
+                        if (term && visible && item.tagName.toLowerCase() === 'a') {
+                            matches.push(item);
+                        }
+                    });
+
+                    if (studentSuggestions) {
+                        studentSuggestions.innerHTML = '';
+                        matches.slice(0, 5).forEach(function (item) {
+                            var suggestion = document.createElement('a');
+                            suggestion.href = item.href;
+                            suggestion.textContent = item.textContent.trim();
+                            suggestion.className = 'treinos-student-suggestion';
+                            studentSuggestions.appendChild(suggestion);
+                        });
+                        studentSuggestions.hidden = matches.length === 0;
+                    }
+
+                    return firstMatch;
+                }
+
+                studentSearch.addEventListener('input', filterStudents);
+                studentSearch.addEventListener('change', function () {
+                    var firstMatch = filterStudents();
+                    var term = normalizeText(studentSearch.value);
+                    if (firstMatch && normalizeText(firstMatch.getAttribute('data-student-name') || firstMatch.textContent) === term) {
+                        window.location.href = firstMatch.href;
+                    }
+                });
+                studentSearch.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        var firstMatch = filterStudents();
+                        if (firstMatch) {
+                            window.location.href = firstMatch.href;
+                        }
+                    }
+                });
+            }
+
+            function syncTrainingStudent() {
+                if (!studentTrainingInput || !studentTrainingId) {
+                    return;
+                }
+
+                var typedName = studentTrainingInput.value.trim().toLowerCase();
+                var selected = studentOptions.find(function (option) {
+                    return option.value.trim().toLowerCase() === typedName;
+                });
+
+                studentTrainingId.value = selected ? selected.getAttribute('data-id') : '';
+                studentTrainingInput.setCustomValidity(selected || !studentTrainingInput.value ? '' : 'Selecione um aluno da lista.');
+            }
+
+            if (studentTrainingInput && studentTrainingId) {
+                studentTrainingInput.addEventListener('input', syncTrainingStudent);
+                studentTrainingInput.addEventListener('change', syncTrainingStudent);
+                syncTrainingStudent();
+            }
+
+            if (createForm && studentTrainingInput && studentTrainingId) {
+                createForm.addEventListener('submit', function (event) {
+                    syncTrainingStudent();
+                    if (!studentTrainingId.value) {
+                        event.preventDefault();
+                        studentTrainingInput.setCustomValidity('Selecione um aluno da lista.');
+                        studentTrainingInput.reportValidity();
+                    }
+                });
+            }
+
+            function splitExerciseLine(line) {
+                var value = (line || '').trim();
+                var load = '';
+                var rest = '';
+                var days = [];
+                var segmentIndex = value.indexOf('::');
+                if (segmentIndex >= 0) {
+                    var segments = value.split('::');
+                    value = segments[0].trim();
+                    load = segments.length > 1 ? segments[1].trim() : '';
+                    rest = segments.length > 2 ? segments[2].trim() : '';
+                    days = segments.length > 3
+                        ? segments[3].split(',').map(function (d) { return d.trim(); }).filter(Boolean)
+                        : [];
+                }
+
+                var separatorIndex = value.indexOf(' - ');
+                if (separatorIndex >= 0) {
+                    return {
+                        name: value.slice(0, separatorIndex).trim(),
+                        execution: value.slice(separatorIndex + 3).trim(),
+                        load: load,
+                        rest: rest,
+                        days: days
+                    };
+                }
+
+                var match = value.match(/^(.+?)\s+((?:\d+\s*(?:x|de)\s*\d+|\d+\s*(?:reps?|repeticoes|repetições)|\d+\s*(?:s|seg|segundos)\b).*)$/i);
+                if (match) {
+                    return {
+                        name: match[1].trim(),
+                        execution: match[2].trim(),
+                        load: load,
+                        rest: rest,
+                        days: days
+                    };
+                }
+
+                return {
+                    name: value,
+                    execution: '',
+                    load: load,
+                    rest: rest,
+                    days: days
+                };
+            }
+
+            function exerciseLineFromInputs(row) {
+                var nameInput = row.querySelector('[data-exercise-name]');
+                var executionInput = row.querySelector('[data-exercise-execution]');
+                var loadInput = row.querySelector('[data-exercise-load]');
+                var restInput = row.querySelector('[data-exercise-rest]');
+                var dayInputs = Array.prototype.slice.call(row.querySelectorAll('[data-exercise-day]:checked'));
+                var name = nameInput ? nameInput.value.trim() : '';
+                var executionValue = executionInput ? executionInput.value.trim() : '';
+                var loadValue = loadInput ? loadInput.value.trim() : '';
+                var restValue = restInput ? restInput.value.trim() : '';
+                var daysValue = dayInputs.map(function (dayInput) { return dayInput.value; }).join(',');
+                if (!name) {
+                    return '';
+                }
+                var line = executionValue ? name + ' - ' + executionValue : name;
+                if (loadValue || restValue || daysValue) {
+                    line += '::' + loadValue + '::' + restValue + '::' + daysValue;
+                }
+                return line;
+            }
+
+            function syncExerciseEditor(editor, textarea) {
+                if (!editor || !textarea) {
+                    return;
+                }
+                var rows = Array.prototype.slice.call(editor.querySelectorAll('.treinos-exercise-editor-row'));
+                textarea.value = rows.map(exerciseLineFromInputs).filter(Boolean).join('\n');
+                renumberExerciseRows(editor);
+            }
+
+            // A ORDEM das linhas na tela e a ordem salva no treino (o textarea e
+            // montado de cima para baixo). Reordenar = mover a linha no DOM.
+            function renumberExerciseRows(editor) {
+                var rows = Array.prototype.slice.call(editor.querySelectorAll('.treinos-exercise-editor-row'));
+                rows.forEach(function (row, index) {
+                    var number = row.querySelector('.treinos-exercise-order-number');
+                    if (number) {
+                        number.textContent = String(index + 1);
+                    }
+                    var up = row.querySelector('[data-move="up"]');
+                    var down = row.querySelector('[data-move="down"]');
+                    if (up) { up.disabled = index === 0; }
+                    if (down) { down.disabled = index === rows.length - 1; }
+                });
+            }
+
+            function moveExerciseRow(editor, textarea, row, direction) {
+                var sibling = direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+                if (!sibling) {
+                    return;
+                }
+                // A tela acompanha o exercicio movido: as setas continuam no mesmo
+                // lugar, embaixo do dedo. Sem isso, num celular o exercicio sumia da
+                // tela e um segundo toque em "subir" movia o exercicio errado.
+                var topoAntes = row.getBoundingClientRect().top;
+                if (direction === 'up') {
+                    editor.insertBefore(row, sibling);
+                } else {
+                    editor.insertBefore(sibling, row);
+                }
+                var scroller = scrollParentOf(editor);
+                scroller.scrollTop += row.getBoundingClientRect().top - topoAntes;
+                syncExerciseEditor(editor, textarea);
+                flashExerciseRow(row);
+            }
+
+            function flashExerciseRow(row) {
+                row.classList.remove('is-highlighted');
+                void row.offsetWidth;
+                row.classList.add('is-highlighted');
+                setTimeout(function () { row.classList.remove('is-highlighted'); }, 1200);
+            }
+
+            // Arrastar pela alca. Usa Pointer Events (mouse, toque e caneta): o
+            // arrastar nativo do HTML5 nao funciona no celular. Os movimentos sao
+            // ouvidos no DOCUMENTO, nao na alca: ao trocar a linha de lugar ela sai
+            // e volta ao DOM, e o navegador solta a captura do ponteiro -- ouvindo
+            // so a alca, o exercicio andava uma posicao e parava.
+            // Quem rola de verdade: o modal, um bloco interno ou a propria pagina,
+            // conforme o tamanho da tela. Sobe pelos pais ate achar um que role.
+            function scrollParentOf(element) {
+                var node = element.parentElement;
+                while (node && node !== document.body) {
+                    var estilo = window.getComputedStyle(node);
+                    if (/(auto|scroll)/.test(estilo.overflowY) && node.scrollHeight > node.clientHeight + 1) {
+                        return node;
+                    }
+                    node = node.parentElement;
+                }
+                return document.scrollingElement || document.documentElement;
+            }
+
+            function enableExerciseDrag(editor, textarea, row, handle) {
+                handle.addEventListener('pointerdown', function (event) {
+                    if (event.button !== undefined && event.button !== 0) {
+                        return;
+                    }
+                    event.preventDefault();
+                    var moved = false;
+                    var lastY = event.clientY;
+                    var scroller = scrollParentOf(editor);
+                    row.classList.add('is-dragging');
+                    editor.classList.add('is-sorting');
+
+                    // Coloca a linha arrastada na posicao correspondente a altura do
+                    // dedo. Acima do 1o exercicio = topo; abaixo do ultimo = fim.
+                    function reorderAt(y) {
+                        var others = Array.prototype.slice.call(editor.querySelectorAll('.treinos-exercise-editor-row'))
+                            .filter(function (other) { return other !== row; });
+                        var reference = null;
+                        for (var i = 0; i < others.length; i += 1) {
+                            var box = others[i].getBoundingClientRect();
+                            if (y < box.top + box.height / 2) {
+                                reference = others[i];
+                                break;
+                            }
+                        }
+                        if (row.nextElementSibling !== reference || (reference === null && editor.lastElementChild !== row)) {
+                            editor.insertBefore(row, reference);
+                            moved = true;
+                            renumberExerciseRows(editor);
+                        }
+                    }
+
+                    // Rolagem automatica enquanto o dedo fica perto da borda da tela,
+                    // mesmo parado -- assim da para levar um exercicio do fim ao topo
+                    // de uma lista maior que a tela.
+                    var autoScroll = setInterval(function () {
+                        var margem = 80;
+                        var passo = 0;
+                        if (lastY < margem) { passo = -Math.ceil((margem - lastY) / 4); }
+                        else if (lastY > window.innerHeight - margem) { passo = Math.ceil((lastY - window.innerHeight + margem) / 4); }
+                        if (passo) {
+                            var antes = scroller.scrollTop;
+                            scroller.scrollTop += passo;
+                            if (scroller.scrollTop !== antes) { reorderAt(lastY); }
+                        }
+                    }, 16);
+
+                    function onMove(moveEvent) {
+                        if (moveEvent.pointerId !== event.pointerId) { return; }
+                        moveEvent.preventDefault();
+                        lastY = moveEvent.clientY;
+                        reorderAt(lastY);
+                    }
+
+                    function onEnd(endEvent) {
+                        if (endEvent && endEvent.pointerId !== event.pointerId) { return; }
+                        clearInterval(autoScroll);
+                        document.removeEventListener('pointermove', onMove);
+                        document.removeEventListener('pointerup', onEnd);
+                        document.removeEventListener('pointercancel', onEnd);
+                        row.classList.remove('is-dragging');
+                        editor.classList.remove('is-sorting');
+                        if (moved) {
+                            syncExerciseEditor(editor, textarea);
+                            flashExerciseRow(row);
+                        }
+                    }
+
+                    document.addEventListener('pointermove', onMove, { passive: false });
+                    document.addEventListener('pointerup', onEnd);
+                    document.addEventListener('pointercancel', onEnd);
+                });
+            }
+
+            function addExerciseRow(editor, textarea, name, executionValue, loadValue, restValue, imagemUrl, diasSemana) {
+                if (!editor || !textarea || !name) {
+                    return;
+                }
+
+                var selectedDays = diasSemana || [];
+                var row = document.createElement('div');
+                row.className = 'treinos-exercise-editor-row';
+                var thumbHtml = imagemUrl
+                    ? '<img class="treinos-exercise-editor-thumb" src="' + imagemUrl.replace(/"/g, '&quot;') + '" alt="">'
+                    : '<span class="treinos-exercise-editor-thumb treinos-exercise-editor-thumb-empty" aria-hidden="true"></span>';
+                var daysHtml = DIAS_SEMANA_OPCOES.map(function (dia) {
+                    var checked = selectedDays.indexOf(dia.valor) !== -1 ? ' checked' : '';
+                    return '<label class="treinos-exercise-day-chip" title="' + dia.label + '">' +
+                        '<input type="checkbox" data-exercise-day value="' + dia.valor + '"' + checked + '>' +
+                        '<span>' + dia.label.slice(0, 3) + '</span>' +
+                        '</label>';
+                }).join('');
+                row.innerHTML = [
+                    '<div class="treinos-exercise-order">',
+                    '<button class="treinos-exercise-drag" type="button" aria-label="Arrastar para mudar a posição" title="Segure e arraste para mudar a posição">',
+                    '<span aria-hidden="true">⠿</span><span><span class="treinos-exercise-order-number">1</span>º</span>',
+                    '</button>',
+                    '<span class="treinos-exercise-order-hint">Arraste ou use as setas para mudar a ordem</span>',
+                    '<button class="treinos-exercise-move" type="button" data-move="up" aria-label="Subir exercício" title="Subir">▲</button>',
+                    '<button class="treinos-exercise-move" type="button" data-move="down" aria-label="Descer exercício" title="Descer">▼</button>',
+                    '</div>',
+                    '<div class="treinos-exercise-editor-main">',
+                    thumbHtml,
+                    '<input data-exercise-name type="text" placeholder="Exercício" aria-label="Exercício">',
+                    '<input data-exercise-execution type="text" placeholder="Execução" aria-label="Execução">',
+                    '<input data-exercise-load type="text" placeholder="Carga" aria-label="Carga">',
+                    '<input data-exercise-rest type="text" placeholder="Descanso" aria-label="Descanso">',
+                    '<button class="treinos-exercise-remove" type="button" aria-label="Remover exercício">Remover</button>',
+                    '</div>',
+                    '<div class="treinos-exercise-editor-days">' + daysHtml + '</div>'
+                ].join('');
+
+                row.querySelector('[data-exercise-name]').value = name;
+                row.querySelector('[data-exercise-execution]').value = executionValue || '';
+                row.querySelector('[data-exercise-load]').value = loadValue || '';
+                row.querySelector('[data-exercise-rest]').value = restValue || '';
+                row.querySelector('.treinos-exercise-remove').addEventListener('click', function () {
+                    row.remove();
+                    syncExerciseEditor(editor, textarea);
+                });
+                row.addEventListener('input', function () {
+                    syncExerciseEditor(editor, textarea);
+                });
+                Array.prototype.slice.call(row.querySelectorAll('[data-move]')).forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        moveExerciseRow(editor, textarea, row, button.getAttribute('data-move'));
+                    });
+                });
+                enableExerciseDrag(editor, textarea, row, row.querySelector('.treinos-exercise-drag'));
+                editor.appendChild(row);
+                syncExerciseEditor(editor, textarea);
+                return row;
+            }
+
+            function setupExerciseEditor(textarea) {
+                if (!textarea) {
+                    return null;
+                }
+                var editor = document.querySelector('.treinos-exercise-editor[data-target="' + textarea.id + '"]');
+                if (!editor) {
+                    return null;
+                }
+
+                var lines = textarea.value.split(/\r?\n/).map(function (line) {
+                    return line.trim();
+                }).filter(Boolean);
+                editor.innerHTML = '';
+                lines.forEach(function (line) {
+                    var parsed = splitExerciseLine(line);
+                    addExerciseRow(editor, textarea, parsed.name, parsed.execution, parsed.load, parsed.rest, findExerciseImage(parsed.name), parsed.days);
+                });
+                syncExerciseEditor(editor, textarea);
+                return editor;
+            }
+
+            var createExerciseEditor = setupExerciseEditor(target);
+            var editExerciseEditor = setupExerciseEditor(editTarget);
+
+            Array.prototype.slice.call(document.querySelectorAll('form')).forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    syncExerciseEditor(createExerciseEditor, target);
+                    syncExerciseEditor(editExerciseEditor, editTarget);
+                });
+            });
+
+            function bindExercisePicker(input, executionInput, loadInput, restInput, button, textarea) {
+                if (!input || !button || !textarea) {
+                    return;
+                }
+                var editor = document.querySelector('.treinos-exercise-editor[data-target="' + textarea.id + '"]');
+
+                function addExerciseToTraining() {
+                    var value = input.value.trim();
+                    if (!value) {
+                        input.focus();
+                        return;
+                    }
+
+                    var executionValue = executionInput ? executionInput.value.trim() : '';
+                    var loadValue = loadInput ? loadInput.value.trim() : '';
+                    var restValue = restInput ? restInput.value.trim() : '';
+                    var imagemUrl = findExerciseImage(value);
+                    if (editor) {
+                        // Entra no fim da lista; o destaque mostra onde ele ficou
+                        // para o personal arrastar/subir ate a posicao certa.
+                        var novaLinha = addExerciseRow(editor, textarea, value, executionValue, loadValue, restValue, imagemUrl);
+                        if (novaLinha) {
+                            flashExerciseRow(novaLinha);
+                            novaLinha.scrollIntoView({ block: 'start' });
+                        }
+                    } else {
+                        var exerciseLine = executionValue ? value + ' - ' + executionValue : value;
+                        if (loadValue || restValue) {
+                            exerciseLine += '::' + loadValue + '::' + restValue;
+                        }
+                        var current = textarea.value.trim();
+                        textarea.value = current ? current + '\n' + exerciseLine : exerciseLine;
+                    }
+                    input.value = '';
+                    if (executionInput) {
+                        executionInput.value = '';
+                    }
+                    if (loadInput) {
+                        loadInput.value = '';
+                    }
+                    if (restInput) {
+                        restInput.value = '';
+                    }
+                    // Devolve o cursor a pesquisa (para incluir o proximo) SEM rolar:
+                    // a tela fica mostrando o exercicio novo, destacado no fim da lista,
+                    // para o personal leva-lo ate a posicao certa.
+                    input.focus({ preventScroll: true });
+                }
+
+                button.addEventListener('click', addExerciseToTraining);
+
+                input.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        addExerciseToTraining();
+                    }
+                });
+            }
+
+            bindExercisePicker(search, execution, load, rest, addButton, target);
+            bindExercisePicker(editSearch, editExecution, editLoad, editRest, editAddButton, editTarget);
+        })();
+    </script>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

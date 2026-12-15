@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Agenda do Aluno', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* ══════════════════════════════════════════════════════════════
+           AGENDA DO ALUNO — simples, grande e com poucos passos.
+           Pensada para quem tem pouca familiaridade com tecnologia:
+           textos curtos, botoes largos e um caminho obvio ("escolha um
+           horario -> marcar"). Estilos com escopo proprio (ax-*) para nao
+           depender do que o style.css faz noutras telas.
+        ══════════════════════════════════════════════════════════════ */
+        :root {
+            --ax-accent:   #ff6b00;
+            --ax-accent-d: #e05a00;
+            --ax-ok:       #22c55e;
+            --ax-card:     rgba(255,255,255,.03);
+            --ax-line:     rgba(255,255,255,.09);
+            --ax-t1:       #f3f3f7;
+            --ax-t2:       #a6aab5;
+            --ax-t3:       #6b6f7a;
+            --ax-r:        16px;
+        }
+        .ax-wrap { padding: 0 1.25rem 2.5rem; max-width: 960px; }
+
+        /* Cabecalho */
+        .ax-head { padding: 1.5rem 0 .5rem; }
+        .ax-head h1 { font-size: 1.7rem; font-weight: 800; color: var(--ax-t1); letter-spacing: -.02em; margin: 0; }
+        .ax-head p  { font-size: 1rem; color: var(--ax-t2); margin: .35rem 0 0; }
+
+        /* Faixa de aviso (sucesso/erro) */
+        .ax-flash { display:flex; align-items:center; gap:.7rem; padding: .95rem 1.1rem; border-radius: 12px; font-size: 1rem; font-weight: 600; margin: 1rem 0 0; }
+        .ax-flash svg { width: 22px; height: 22px; flex-shrink: 0; }
+        .ax-flash-ok  { background: rgba(34,197,94,.12); color:#7ee2a2; border:1px solid rgba(34,197,94,.3); }
+        .ax-flash-err { background: rgba(239,68,68,.12); color:#f99; border:1px solid rgba(239,68,68,.3); }
+
+        /* Passo / titulo de secao com numero grande */
+        .ax-section { margin-top: 2rem; }
+        .ax-step-head { display:flex; align-items:center; gap:.8rem; margin-bottom: 1rem; }
+        .ax-step-num { width: 34px; height: 34px; border-radius: 50%; background: var(--ax-accent); color:#fff; font-weight:800; font-size:1.05rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .ax-step-title { font-size: 1.2rem; font-weight: 800; color: var(--ax-t1); margin:0; line-height:1.2; }
+        .ax-step-sub { font-size: .92rem; color: var(--ax-t2); margin:.15rem 0 0; }
+
+        /* Grade de horarios livres */
+        .ax-slots { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .9rem; }
+        .ax-slot { background: var(--ax-card); border:1px solid var(--ax-line); border-radius: var(--ax-r); padding: 1.15rem 1.15rem 1.1rem; display:flex; flex-direction:column; gap:.1rem; }
+        .ax-slot-tag { display:inline-flex; align-items:center; gap:.4rem; align-self:flex-start; font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--ax-ok); background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.25); border-radius:99px; padding:.25rem .65rem; margin-bottom:.6rem; }
+        .ax-slot-tag::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+        .ax-slot-day { font-size:1.15rem; font-weight:800; color:var(--ax-t1); text-transform:capitalize; }
+        .ax-slot-time { font-size:1.9rem; font-weight:800; color:var(--ax-accent); letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin:.1rem 0 .15rem; }
+        .ax-slot-type { font-size:.9rem; color:var(--ax-t2); margin-bottom:1rem; }
+        .ax-slot form { margin:auto 0 0; }
+
+        /* Botao grande */
+        .ax-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; padding: .95rem 1rem; border-radius: 12px; font-size:1.02rem; font-weight:800; cursor:pointer; border:none; background:var(--ax-accent); color:#fff; box-shadow:0 4px 16px rgba(255,107,0,.28); transition:background .15s, transform .1s; }
+        .ax-btn svg { width:20px; height:20px; }
+        .ax-btn:hover { background:var(--ax-accent-d); }
+        .ax-btn:active { transform: translateY(1px); }
+
+        /* Minhas aulas */
+        .ax-list { display:flex; flex-direction:column; gap:.75rem; }
+        .ax-aula { background: var(--ax-card); border:1px solid var(--ax-line); border-radius: var(--ax-r); padding: 1.1rem 1.15rem; position:relative; overflow:hidden; }
+        .ax-aula::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--ax-accent); }
+        .ax-aula[data-status="confirmado"]::before { background:#3b82f6; }
+        .ax-aula[data-status="concluido"]::before  { background:var(--ax-ok); }
+        .ax-aula-top { display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+        .ax-aula-title { font-size:1.1rem; font-weight:800; color:var(--ax-t1); margin:0; }
+        .ax-aula-when { font-size:1.02rem; color:var(--ax-accent); font-weight:700; margin:.2rem 0 0; }
+        .ax-aula-note { font-size:.92rem; color:var(--ax-t2); margin:.6rem 0 0; line-height:1.5; }
+        .ax-badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.74rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; border-radius:99px; padding:.3rem .7rem; white-space:nowrap; }
+        .ax-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+        .ax-badge-pendente   { color:#ff9a55; background:rgba(255,107,0,.12); border:1px solid rgba(255,107,0,.25); }
+        .ax-badge-agendado   { color:#ff9a55; background:rgba(255,107,0,.12); border:1px solid rgba(255,107,0,.25); }
+        .ax-badge-confirmado { color:#8fbcff; background:rgba(59,130,246,.12); border:1px solid rgba(59,130,246,.25); }
+        .ax-badge-concluido  { color:#7ee2a2; background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.25); }
+        .ax-cancel { margin-top:1rem; }
+        .ax-cancel button { width:100%; padding:.8rem 1rem; border-radius:11px; font-size:.95rem; font-weight:700; cursor:pointer; background:transparent; color:var(--ax-t2); border:1px solid var(--ax-line); transition:border-color .15s, color .15s, background .15s; }
+        .ax-cancel button:hover { border-color:rgba(239,68,68,.4); color:#f99; background:rgba(239,68,68,.08); }
+
+        /* Estado vazio */
+        .ax-empty { text-align:center; padding:2.5rem 1.5rem; border:1.5px dashed var(--ax-line); border-radius:var(--ax-r); }
+        .ax-empty-ic { width:60px; height:60px; margin:0 auto 1rem; border-radius:50%; background:rgba(255,255,255,.04); display:flex; align-items:center; justify-content:center; }
+        .ax-empty-ic svg { width:30px; height:30px; color:var(--ax-t3); }
+        .ax-empty h3 { font-size:1.1rem; color:var(--ax-t1); margin:0 0 .4rem; }
+        .ax-empty p  { font-size:.95rem; color:var(--ax-t2); margin:0 auto; max-width:360px; line-height:1.55; }
+
+        @media (max-width: 600px) {
+            .ax-wrap { padding: 0 1rem 2.5rem; }
+            .ax-slots { grid-template-columns: 1fr; }
+            .ax-head h1 { font-size: 1.5rem; }
+        }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="aluno-page page-aluno-agenda page-agenda-aluno">
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ aluno_nome|default('Aluno', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu do aluno">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'meu_treino' %}is-active{% endif %}" href="{{ meu_treino_url|default('/meu-treino', true) }}">Meu Treino</a>
+                <a class="sidebar-link {% if pagina_ativa == 'checkins' %}is-active{% endif %}" href="{{ aluno_checkins_url|default('/aluno/checkins', true) }}">Meus Check-ins</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_aluno_url|default('/agenda', true) }}">Agendar Aula</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ aluno_mensagens_url|default('/aluno/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main" style="padding:0; overflow-y:auto;">
+            <div class="ax-wrap">
+
+                <header class="ax-head">
+                    <h1>Minha agenda</h1>
+                    <p>Marque sua próxima aula em poucos toques.</p>
+                </header>
+
+                {% if sucesso %}
+                <div class="ax-flash ax-flash-ok">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                    <span>{{ sucesso }}</span>
+                </div>
+                {% endif %}
+                {% if erro %}
+                <div class="ax-flash ax-flash-err">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                    <span>{{ erro }}</span>
+                </div>
+                {% endif %}
+
+                <!-- ── PASSO 1: escolher um horario livre ── -->
+                <section class="ax-section" aria-label="Horários disponíveis">
+                    <div class="ax-step-head">
+                        <span class="ax-step-num">1</span>
+                        <div>
+                            <h2 class="ax-step-title">Escolha um horário livre</h2>
+                            <p class="ax-step-sub">Toque em “Marcar aula” no horário que você quer.</p>
+                        </div>
+                    </div>
+
+                    {% if horarios_disponiveis %}
+                    <div class="ax-slots">
+                        {% for horario in horarios_disponiveis %}
+                        <article class="ax-slot">
+                            <span class="ax-slot-tag">Livre</span>
+                            <span class="ax-slot-day">{{ horario.data }}</span>
+                            <span class="ax-slot-time">{{ horario.inicio }}</span>
+                            <span class="ax-slot-type">até {{ horario.termino }} · {{ horario.tipo|default('Aula com o personal', true) }}</span>
+                            <form action="{{ marcar_aula_url|default('/agenda/marcar', true) }}" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="horario_id" value="{{ horario.id }}">
+                                <input type="hidden" name="inicio" value="{{ horario.inicio_iso|default('', true) }}">
+                                <input type="hidden" name="termino" value="{{ horario.termino_iso|default('', true) }}">
+                                <button class="ax-btn" type="submit">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+                                    Marcar aula
+                                </button>
+                            </form>
+                        </article>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="ax-empty">
+                        <div class="ax-empty-ic">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        </div>
+                        <h3>Nenhum horário livre agora</h3>
+                        <p>Assim que seu personal liberar novos horários, eles aparecem aqui para você marcar.</p>
+                    </div>
+                    {% endif %}
+                </section>
+
+                <!-- ── PASSO 2: minhas aulas ── -->
+                <section class="ax-section" aria-label="Minhas aulas">
+                    <div class="ax-step-head">
+                        <span class="ax-step-num">2</span>
+                        <div>
+                            <h2 class="ax-step-title">Minhas aulas</h2>
+                            <p class="ax-step-sub">{{ agendamentos|length }} aula(s) marcada(s).</p>
+                        </div>
+                    </div>
+
+                    <div class="ax-list">
+                        {% for agendamento in agendamentos %}
+                        <article class="ax-aula" data-status="{{ agendamento.status_classe|default('pendente', true) }}">
+                            <div class="ax-aula-top">
+                                <div>
+                                    <h3 class="ax-aula-title">{{ agendamento.titulo|default('Aula com o personal', true) }}</h3>
+                                    <p class="ax-aula-when">{{ agendamento.data }} · {{ agendamento.inicio }} - {{ agendamento.termino }}</p>
+                                </div>
+                                <span class="ax-badge ax-badge-{{ agendamento.status_classe|default('pendente', true) }}">
+                                    {{ agendamento.status|default('Agendado', true) }}
+                                </span>
+                            </div>
+                            {% if agendamento.observacoes %}
+                            <p class="ax-aula-note">{{ agendamento.observacoes }}</p>
+                            {% endif %}
+                            {% if agendamento.pode_cancelar %}
+                            <form class="ax-cancel" action="{{ cancelar_agendamento_url_base|default('/agenda/cancelar', true) }}/{{ agendamento.id }}" method="post" onsubmit="return confirm('Deseja mesmo cancelar esta aula?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit">Cancelar aula</button>
+                            </form>
+                            {% endif %}
+                        </article>
+                        {% else %}
+                        <div class="ax-empty">
+                            <div class="ax-empty-ic">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                            </div>
+                            <h3>Você ainda não tem aulas marcadas</h3>
+                            <p>Escolha um dos horários livres do passo 1 para marcar sua primeira aula.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        /* Some com os avisos de sucesso/erro depois de alguns segundos. */
+        document.querySelectorAll('.ax-flash').forEach(function (el) {
+            setTimeout(function () {
+                el.style.transition = 'opacity .5s';
+                el.style.opacity = '0';
+                setTimeout(function () { el.style.display = 'none'; }, 500);
+            }, 5000);
+        });
+    </script>
+</body>
+</html>

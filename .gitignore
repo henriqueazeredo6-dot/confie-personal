@@ -1,0 +1,15 @@
+.env*
+!.env.example
+.*
+!.gitignore
+__pycache__/
+*.pyc
+*.sql
+*.csv
+*.json
+*.pdf
+*.zip
+*.gz
+*.log
+static/img/
+!.env.example

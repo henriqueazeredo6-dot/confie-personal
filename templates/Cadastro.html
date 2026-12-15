@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    {% set marca_nome_cadastro = marca_nome|default('CONFIE Personal', true) %}
+    <title>{{ marca_nome_cadastro }} - Cadastro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .signup-method-row {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .signup-method-row .google-login-button,
+        .signup-method-row .ui-btn {
+            flex: 1;
+            justify-content: center;
+            min-height: 2.75rem;
+        }
+        @media (max-width: 400px) {
+            .signup-method-row { flex-direction: column; }
+        }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="page-cadastro">
+    <main class="auth-layout">
+        <section class="auth-brand">
+            <div class="brand-block">
+                <h1 class="brand-title">{{ marca_nome_cadastro }}</h1>
+                <p class="brand-copy">Gestao profissional de personal training</p>
+            </div>
+        </section>
+
+        <section class="auth-panel ui-card">
+            <div class="auth-panel-inner">
+                <h2>Cadastro</h2>
+                <p class="auth-subtitle">Crie sua conta gratuita</p>
+
+                {% if sucesso %}
+                <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                    <p>{{ sucesso }}</p>
+                </section>
+                {% endif %}
+
+                {% if erro %}
+                <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                    <p>{{ erro }}</p>
+                </section>
+                {% endif %}
+
+                <!-- Selecao de metodo de cadastro -->
+                <p class="auth-subtitle" style="margin-bottom:0.5rem;">Como voce deseja se cadastrar?</p>
+                <div class="signup-method-row">
+                    {% if google_signup_enabled %}
+                    <a class="google-login-button" href="{{ google_signup_url }}">
+                        <span class="google-login-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+                                <path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
+                                <path d="M3.964 10.706A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.706V4.962H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.038l3.007-2.332z" fill="#FBBC05"/>
+                                <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.962L3.964 7.294C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+                            </svg>
+                        </span>
+                        <span>Conta Google</span>
+                    </a>
+                    {% endif %}
+                    <button type="button" id="btn-email-signup" class="button ui-btn ui-btn-primary"
+                        onclick="document.getElementById('email-signup-form').style.display='block';this.style.display='none';">
+                        Email
+                    </button>
+                </div>
+
+                <div id="email-signup-form" style="display:none;">
+                    {% set csrf_form_token = form_csrf_token|default('', true) %}
+                    {% if csrf_token is defined %}{% set csrf_form_token = csrf_token %}{% endif %}
+
+                    <form class="ui-form" action="{{ cadastro_url|default(url_for('cadastro'), true) }}" method="post">
+                        {% if csrf_form_token %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_form_token if csrf_form_token is string else csrf_form_token() }}">
+                        {% endif %}
+
+                        <div class="field">
+                            <label for="nome">Nome completo</label>
+                            <input id="nome" name="nome" type="text" placeholder="Seu nome" required>
+                        </div>
+                        <div class="field">
+                            <label for="email">Email</label>
+                            <input id="email" name="email" type="email" placeholder="seu@email.com" required>
+                        </div>
+                        <div class="field">
+                            <label for="nascimento">Data de nascimento</label>
+                            <input id="nascimento" name="nascimento" type="date" required>
+                        </div>
+                        <div class="field">
+                            <label for="tipo-conta">Tipo de conta</label>
+                            <select id="tipo-conta" name="tipo-conta">
+                                <option>Personal Trainer</option>
+                                <option>Aluno</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="senha">Senha</label>
+                            <input id="senha" name="senha" type="password" placeholder="********" required>
+                        </div>
+                        <div class="field">
+                            <label for="confirmar-senha">Confirmar senha</label>
+                            <input id="confirmar-senha" name="confirmar-senha" type="password" placeholder="********" required>
+                        </div>
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="termos" required>
+                            <label for="termos">
+                                Eu aceito os
+                                <a href="{{ url_for('static', filename='docs/termos-uso-privacidade.pdf') }}" target="_blank" rel="noopener">Termos e Condicoes</a>
+                                e a
+                                <a href="{{ url_for('static', filename='docs/termos-uso-privacidade.pdf') }}" target="_blank" rel="noopener">Politica de Privacidade</a>
+                            </label>
+                        </div>
+                        <button class="button ui-btn ui-btn-primary button-block" type="submit">Criar conta</button>
+                    </form>
+                </div><!-- /email-signup-form -->
+
+                <p class="link-row">Ja tem uma conta? <a href="{{ login_url|default(url_for('login'), true) }}">Faca login</a></p>
+                <a class="back-link" href="{{ home_url|default(url_for('index'), true) }}">Voltar para home</a>
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        (function () {
+            var hasError  = {{ 'true' if erro  else 'false' }};
+            var hasGoogle = {{ 'true' if google_signup_enabled else 'false' }};
+            if (hasError || !hasGoogle) {
+                var form = document.getElementById('email-signup-form');
+                var btn  = document.getElementById('btn-email-signup');
+                if (form) form.style.display = 'block';
+                if (btn)  btn.style.display  = 'none';
+            }
+        })();
+    </script>
+</body>
+</html>

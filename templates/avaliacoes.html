@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Avaliações', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --av-accent:      #ff6b00;
+            --av-accent-dim:  rgba(255,107,0,.1);
+            --av-accent-mid:  rgba(255,107,0,.22);
+            --av-card-bg:     rgba(255,255,255,.025);
+            --av-card-border: rgba(255,255,255,.07);
+            --av-input-bg:    rgba(255,255,255,.04);
+            --av-input-bdr:   rgba(255,255,255,.09);
+            --av-text-1: #f0f0f5;
+            --av-text-2: #a0a4b0;
+            --av-text-3: #5a5e6a;
+            --av-radius:    12px;
+            --av-radius-sm: 8px;
+            --av-trans:     .18s ease;
+        }
+
+        /* ── Cabeçalho ── */
+        .av-header {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 1rem; padding: 1.5rem 1.75rem 1.25rem;
+            border-bottom: 1px solid var(--av-card-border);
+            flex-wrap: wrap;
+        }
+        .av-header-eyebrow {
+            font-size: .65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .12em; color: var(--av-accent); margin-bottom: .3rem;
+        }
+        .av-header h1 {
+            font-size: 1.5rem; font-weight: 800; color: var(--av-text-1);
+            letter-spacing: -.02em; margin-bottom: .25rem;
+        }
+        .av-header-sub { font-size: .8rem; color: var(--av-text-3); }
+        .av-header-actions {
+            display: flex; gap: .5rem; flex-wrap: wrap; align-items: center;
+        }
+        .av-btn {
+            display: inline-flex; align-items: center; gap: .4rem;
+            padding: .55rem 1.1rem; border-radius: var(--av-radius-sm);
+            font-size: .78rem; font-weight: 700; text-decoration: none;
+            cursor: pointer; border: none; transition: background var(--av-trans), transform var(--av-trans);
+            white-space: nowrap;
+        }
+        .av-btn svg { width: 14px; height: 14px; }
+        .av-btn-primary { background: var(--av-accent); color: #fff; box-shadow: 0 2px 12px rgba(255,107,0,.25); }
+        .av-btn-primary:hover { background: #e05a00; transform: translateY(-1px); }
+        .av-btn-ghost { background: transparent; color: var(--av-text-2); border: 1px solid var(--av-card-border); }
+        .av-btn-ghost:hover { background: rgba(255,255,255,.05); color: var(--av-text-1); }
+
+        /* ── Feedback ── */
+        .av-feedback {
+            display: flex; align-items: center; gap: .6rem;
+            padding: .7rem 1rem; border-radius: var(--av-radius-sm);
+            font-size: .82rem; font-weight: 500; margin: .75rem 1.75rem 0;
+        }
+        .av-feedback svg { width: 15px; height: 15px; flex-shrink: 0; }
+        .av-feedback-ok  { background: rgba(34,197,94,.1); color: #4ade80; border: 1px solid rgba(34,197,94,.2); }
+        .av-feedback-err { background: rgba(239,68,68,.1); color: #f87171; border: 1px solid rgba(239,68,68,.2); }
+
+        /* ── Seletor de aluno ── */
+        .av-filter-bar {
+            display: flex; align-items: center; gap: .75rem;
+            padding: 1rem 1.75rem;
+            border-bottom: 1px solid var(--av-card-border);
+            flex-wrap: wrap;
+        }
+        .av-filter-bar label { font-size: .75rem; font-weight: 600; color: var(--av-text-3); white-space: nowrap; }
+        .av-filter-bar select {
+            background: var(--av-input-bg); border: 1px solid var(--av-input-bdr);
+            border-radius: var(--av-radius-sm); color: var(--av-text-1);
+            padding: .6rem .85rem; font-size: .84rem; cursor: pointer; min-width: 200px;
+            transition: border-color var(--av-trans);
+        }
+        .av-filter-bar select:focus { outline: none; border-color: var(--av-accent-mid); }
+        .av-filter-bar select option { background: #1a1a22; color: var(--av-text-1); }
+
+        /* ── Layout principal ── */
+        .av-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 1.25rem;
+            padding: 1.25rem 1.75rem 2rem;
+        }
+
+        /* ── Painel principal ── */
+        .av-main { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Hero dos stats */
+        .av-hero {
+            background: linear-gradient(135deg, rgba(255,107,0,.07) 0%, rgba(255,107,0,.02) 100%);
+            border: 1px solid rgba(255,107,0,.15);
+            border-radius: var(--av-radius);
+            padding: 1.35rem 1.5rem 1.25rem;
+        }
+        .av-hero-top {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: 1rem; margin-bottom: 1.15rem; flex-wrap: wrap;
+        }
+        .av-hero-eyebrow {
+            font-size: .65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .12em; color: var(--av-accent); margin-bottom: .3rem;
+        }
+        .av-hero-name {
+            font-size: 1.2rem; font-weight: 800; color: var(--av-text-1);
+            letter-spacing: -.02em;
+        }
+        .av-hero-copy { font-size: .78rem; color: var(--av-text-3); margin-top: .2rem; }
+        .av-hero-meta { text-align: right; flex-shrink: 0; }
+        .av-hero-date { font-size: .75rem; color: var(--av-text-3); margin-bottom: .4rem; }
+        .av-pill {
+            display: inline-block;
+            padding: .25rem .7rem; border-radius: 99px;
+            font-size: .7rem; font-weight: 700;
+            background: var(--av-accent-dim); color: var(--av-accent);
+            border: 1px solid var(--av-accent-mid);
+        }
+
+        /* Stats em linha */
+        .av-stat-row {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem;
+        }
+        .av-stat-card {
+            background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: var(--av-radius-sm);
+            padding: .85rem 1rem;
+            text-align: center;
+        }
+        .av-stat-label { font-size: .68rem; color: var(--av-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .35rem; }
+        .av-stat-value { font-size: 1.4rem; font-weight: 800; color: var(--av-text-1); line-height: 1; }
+
+        /* Cards de detalhe */
+        .av-panel-card {
+            background: var(--av-card-bg);
+            border: 1px solid var(--av-card-border);
+            border-radius: var(--av-radius);
+            padding: 1.15rem 1.25rem;
+        }
+        .av-panel-head {
+            display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem;
+        }
+        .av-panel-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: var(--av-accent-dim); color: var(--av-accent);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .av-panel-icon svg { width: 15px; height: 15px; }
+        .av-panel-eyebrow { font-size: .63rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--av-accent); }
+        .av-panel-title { font-size: .9rem; font-weight: 700; color: var(--av-text-1); }
+
+        .av-mini-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: .55rem;
+        }
+        .av-mini-card {
+            background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.06);
+            border-radius: var(--av-radius-sm);
+            padding: .7rem .8rem;
+        }
+        .av-mini-label { font-size: .65rem; color: var(--av-text-3); font-weight: 600; margin-bottom: .2rem; text-transform: uppercase; letter-spacing: .05em; }
+        .av-mini-value { font-size: .95rem; font-weight: 700; color: var(--av-text-1); }
+
+        /* Fotos */
+        .av-photos-panel {
+            background: var(--av-card-bg);
+            border: 1px solid var(--av-card-border);
+            border-radius: var(--av-radius);
+            padding: 1.15rem 1.25rem;
+        }
+        .av-photo-student {
+            display: flex; align-items: center; gap: .5rem;
+            background: rgba(255,107,0,.07); border: 1px solid rgba(255,107,0,.14);
+            border-radius: var(--av-radius-sm);
+            padding: .5rem .85rem; margin-bottom: .85rem; font-size: .78rem;
+        }
+        .av-photo-student svg { width: 13px; height: 13px; color: var(--av-accent); }
+        .av-photo-student span { color: var(--av-text-3); }
+        .av-photo-student strong { color: var(--av-accent); }
+
+        .av-upload-zone {
+            display: flex; align-items: center; gap: .75rem;
+            border: 1.5px dashed rgba(255,107,0,.2); border-radius: var(--av-radius-sm);
+            padding: .65rem .9rem; cursor: pointer;
+            transition: border-color var(--av-trans), background var(--av-trans);
+            margin-bottom: .65rem;
+        }
+        .av-upload-zone:hover { border-color: rgba(255,107,0,.4); background: rgba(255,107,0,.02); }
+        .av-upload-zone-icon {
+            width: 30px; height: 30px; border-radius: 7px; background: var(--av-accent-dim);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--av-accent); flex-shrink: 0;
+        }
+        .av-upload-zone-icon svg { width: 14px; height: 14px; }
+        .av-upload-zone strong { display: block; font-size: .81rem; color: var(--av-text-1); line-height: 1.2; }
+        .av-upload-zone small { font-size: .7rem; color: var(--av-text-3); }
+        .av-upload-zone input[type=file] { display: none; }
+
+        .av-upload-submit {
+            display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+            padding: .55rem 1.1rem; background: var(--av-accent); color: #fff;
+            border: none; border-radius: var(--av-radius-sm); font-size: .79rem; font-weight: 700;
+            cursor: pointer; transition: background var(--av-trans);
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .av-upload-submit:hover { background: #e05a00; }
+
+        .av-photo-alert {
+            display: flex; gap: .75rem; align-items: flex-start;
+            background: rgba(255,107,0,.06); border: 1px solid rgba(255,107,0,.14);
+            border-radius: var(--av-radius-sm); padding: .85rem 1rem; margin-bottom: .75rem;
+        }
+        .av-photo-alert svg { width: 16px; height: 16px; color: var(--av-accent); flex-shrink: 0; margin-top: .1rem; }
+        .av-photo-alert strong { display: block; font-size: .83rem; color: var(--av-text-1); margin-bottom: .2rem; }
+        .av-photo-alert p { font-size: .77rem; color: var(--av-text-3); }
+        .av-photo-alert-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+
+        .av-photo-list { display: flex; flex-direction: column; gap: .45rem; margin-top: .85rem; }
+        .av-photo-row {
+            display: flex; align-items: center; gap: .75rem;
+            background: rgba(255,255,255,.03); border: 1px solid var(--av-card-border);
+            border-radius: var(--av-radius-sm); padding: .65rem .9rem;
+            transition: background var(--av-trans);
+        }
+        .av-photo-row:hover { background: rgba(255,255,255,.05); }
+        .av-photo-icon { width: 32px; height: 32px; border-radius: 7px; background: var(--av-accent-dim); display: flex; align-items: center; justify-content: center; color: var(--av-accent); flex-shrink: 0; }
+        .av-photo-icon svg { width: 15px; height: 15px; }
+        .av-photo-meta { flex: 1; min-width: 0; }
+        .av-photo-name { font-size: .82rem; font-weight: 600; color: var(--av-text-1); display: block; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .av-photo-name:hover { color: var(--av-accent); }
+        .av-photo-date { font-size: .69rem; color: var(--av-text-3); }
+        .av-photo-dl { font-size: .7rem; font-weight: 700; color: var(--av-accent); background: var(--av-accent-dim); padding: .28rem .6rem; border-radius: 5px; text-decoration: none; border: 1px solid rgba(255,107,0,.15); white-space: nowrap; }
+        .av-photo-del-btn { font-size: .7rem; font-weight: 700; color: #f87171; background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.15); padding: .28rem .6rem; border-radius: 5px; cursor: pointer; }
+        .av-photo-picker { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .5rem; }
+        .av-photo-picker label { font-size: .73rem; color: var(--av-text-3); font-weight: 600; }
+        .av-photo-picker select {
+            background: var(--av-input-bg); border: 1px solid var(--av-input-bdr);
+            border-radius: var(--av-radius-sm); color: var(--av-text-1);
+            padding: .6rem .85rem; font-size: .83rem;
+        }
+        .av-photo-empty {
+            text-align: center; padding: 1.5rem; color: var(--av-text-3); font-size: .82rem;
+        }
+        .av-refresh-link { font-size: .72rem; color: var(--av-text-3); text-decoration: none; display: inline-flex; align-items: center; gap: .3rem; }
+        .av-refresh-link:hover { color: var(--av-text-2); }
+
+        /* ── Sidebar histórico ── */
+        .av-sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        .av-hist-card {
+            background: var(--av-card-bg); border: 1px solid var(--av-card-border);
+            border-radius: var(--av-radius); padding: 1rem 1.1rem;
+            transition: border-color var(--av-trans);
+        }
+        .av-hist-card:hover { border-color: rgba(255,255,255,.12); }
+
+        .av-hist-head {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            gap: .5rem; margin-bottom: .75rem;
+        }
+        .av-hist-index { font-size: .65rem; font-weight: 700; color: var(--av-text-3); text-transform: uppercase; letter-spacing: .08em; }
+        .av-hist-date { font-size: .88rem; font-weight: 700; color: var(--av-text-1); }
+
+        .av-hist-metrics {
+            display: grid; grid-template-columns: 1fr 1fr; gap: .4rem;
+            margin-bottom: .75rem;
+        }
+        .av-hist-metric {
+            background: rgba(255,255,255,.03); border-radius: 6px;
+            padding: .45rem .6rem;
+        }
+        .av-hist-metric-label { font-size: .62rem; color: var(--av-text-3); }
+        .av-hist-metric-val { font-size: .85rem; font-weight: 700; color: var(--av-text-1); }
+
+        .av-hist-export {
+            font-size: .73rem; font-weight: 700; color: var(--av-accent);
+            text-decoration: none; display: inline-flex; align-items: center; gap: .3rem;
+        }
+        .av-hist-export:hover { text-decoration: underline; }
+        .av-hist-empty { font-size: .83rem; color: var(--av-text-3); padding: .5rem 0; }
+        .av-hist-actions {
+            display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem;
+            margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--av-border, #e5e7eb);
+        }
+        .av-hist-actions form { display: inline-flex; }
+        .av-hist-action {
+            font-size: .73rem; font-weight: 700; background: none; border: none; cursor: pointer;
+            padding: 0; display: inline-flex; align-items: center; gap: .3rem;
+            font-family: inherit; transition: opacity var(--av-trans);
+        }
+        .av-hist-action:hover { text-decoration: underline; }
+        .av-hist-edit { color: var(--av-accent); }
+        .av-hist-delete { color: #dc2626; }
+
+        /* ══════════════════════════════════════
+           DRAWER — NOVA AVALIAÇÃO
+        ══════════════════════════════════════ */
+        .av-drawer-wrap { position: fixed; inset: 0; z-index: 300; display: none; }
+        .av-drawer-wrap:target { display: flex; }
+        .av-drawer-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+        .av-drawer {
+            position: absolute; right: 0; top: 0; bottom: 0;
+            width: min(560px, 100%);
+            background: #13131a; border-left: 1px solid var(--av-card-border);
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: -16px 0 48px rgba(0,0,0,.4);
+            animation: avSlideIn .22s ease;
+        }
+        @keyframes avSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .av-drawer-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--av-card-border); flex-shrink: 0;
+        }
+        .av-drawer-head h2 { font-size: 1rem; font-weight: 700; color: var(--av-text-1); }
+        .av-drawer-head p { font-size: .74rem; color: var(--av-text-3); margin-top: .1rem; }
+        .av-drawer-close {
+            width: 32px; height: 32px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--av-text-3); text-decoration: none;
+            background: rgba(255,255,255,.04);
+            transition: background var(--av-trans), color var(--av-trans); flex-shrink: 0;
+        }
+        .av-drawer-close:hover { background: rgba(255,255,255,.08); color: var(--av-text-1); }
+        .av-drawer-close svg { width: 16px; height: 16px; }
+        .av-drawer-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem; scrollbar-width: thin; }
+        .av-drawer-foot { padding: 1rem 1.5rem; border-top: 1px solid var(--av-card-border); display: flex; gap: .5rem; flex-shrink: 0; }
+
+        /* Campos do drawer */
+        .av-field { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .8rem; }
+        .av-field label { font-size: .72rem; font-weight: 600; color: var(--av-text-2); letter-spacing: .02em; }
+        .av-field input, .av-field select, .av-field textarea {
+            background: var(--av-input-bg); border: 1px solid var(--av-input-bdr);
+            border-radius: var(--av-radius-sm); color: var(--av-text-1);
+            padding: .6rem .85rem; font-size: .83rem; font-family: inherit; width: 100%;
+            transition: border-color var(--av-trans), box-shadow var(--av-trans);
+        }
+        .av-field input:focus, .av-field select:focus, .av-field textarea:focus {
+            outline: none; border-color: var(--av-accent-mid);
+            box-shadow: 0 0 0 3px rgba(255,107,0,.07);
+        }
+        .av-field input::placeholder, .av-field textarea::placeholder { color: var(--av-text-3); }
+        .av-field select option { background: #1a1a22; color: var(--av-text-1); }
+        .av-field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+        .av-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+        .av-form-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem; }
+
+        .av-form-section {
+            font-size: .65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .12em; color: var(--av-accent);
+            margin: 1.1rem 0 .8rem; padding-bottom: .4rem;
+            border-bottom: 1px solid rgba(255,107,0,.12);
+        }
+
+        .av-submit-btn {
+            flex: 1; padding: .7rem; background: var(--av-accent); color: #fff;
+            border: none; border-radius: var(--av-radius-sm);
+            font-size: .85rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 2px 12px rgba(255,107,0,.2);
+            transition: background var(--av-trans), transform var(--av-trans);
+        }
+        .av-submit-btn:hover { background: #e05a00; transform: translateY(-1px); }
+        .av-cancel-btn {
+            padding: .7rem 1.25rem; background: transparent;
+            border: 1px solid var(--av-card-border); border-radius: var(--av-radius-sm);
+            color: var(--av-text-2); font-size: .83rem; font-weight: 600; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center;
+            transition: background var(--av-trans), color var(--av-trans);
+        }
+        .av-cancel-btn:hover { background: rgba(255,255,255,.04); color: var(--av-text-1); }
+
+        @media (max-width: 1024px) { .av-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 768px)  { .av-stat-row { grid-template-columns: repeat(2,1fr); } .av-mini-grid { grid-template-columns: repeat(2,1fr); } .av-form-row3 { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 640px)  { .av-layout { padding: 1rem 1rem 2rem; } .av-header { padding: 1.25rem 1rem 1rem; } .av-filter-bar { padding: .85rem 1rem; } .av-form-row { grid-template-columns: 1fr; } }
+    </style>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-avaliacoes">
+    {% set avaliacao_fotos = avaliacao_fotos|default({}, true) %}
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <input class="mobile-menu-toggle" type="checkbox" id="mobile-menu-toggle" aria-hidden="true">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">CONFIE PERSONAL</a>
+                <p class="sidebar-user">{{ profissional_nome|default('Personal Trainer', true) }}</p>
+                <label class="mobile-menu-button" for="mobile-menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></label>
+            </div>
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main" style="padding:0; overflow-y:auto;">
+
+            <!-- Cabeçalho -->
+            <div class="av-header">
+                <div>
+                    <p class="av-header-eyebrow">{{ marca_nome|default('CONFIE PERSONAL', true) }}</p>
+                    <h1>Avaliações físicas</h1>
+                    <p class="av-header-sub">Avaliações antropométricas com leitura clara dos resultados e medidas coletadas.</p>
+                </div>
+                <div class="av-header-actions">
+                    {% if avaliacao_atual and avaliacao_atual.id %}
+                    <a class="av-btn av-btn-ghost" href="{{ avaliacao_atual.exportar_pdf_url|default('/avaliacoes/' ~ avaliacao_atual.id ~ '/pdf', true) }}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 17.5V19h14v-1.5"/></svg>
+                        Exportar PDF
+                    </a>
+                    {% endif %}
+                    <a class="av-btn av-btn-ghost" href="#fotos-avaliacao">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5C4 6.1 5.1 5 6.5 5h2.2l1.2-1.5h4.2L15.3 5h2.2C18.9 5 20 6.1 20 7.5v9C20 17.9 18.9 19 17.5 19h-11C5.1 19 4 17.9 4 16.5v-9Z"/><circle cx="12" cy="12.5" r="3.1"/></svg>
+                        Fotos
+                    </a>
+                    <a class="av-btn av-btn-primary" href="#nova-avaliacao">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                        Nova avaliação
+                    </a>
+                </div>
+            </div>
+
+            <!-- Feedback -->
+            {% if sucesso %}<div class="av-feedback av-feedback-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>{{ sucesso }}</div>{% endif %}
+            {% if erro %}<div class="av-feedback av-feedback-err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>{{ erro }}</div>{% endif %}
+
+            <!-- Seletor de aluno -->
+            <div class="av-filter-bar">
+                <label for="aluno_id">Aluno</label>
+                <form action="{{ avaliacoes_url|default('/avaliacoes', true) }}" method="get" style="display:contents;">
+                    <select id="aluno_id" name="aluno_id" onchange="this.form.submit()">
+                        <option value="">Selecione um aluno</option>
+                        {% for aluno in alunos %}
+                        <option value="{{ aluno.id }}" {% if aluno_selecionado and aluno.id == aluno_selecionado.id %}selected{% endif %}>{{ aluno.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            <!-- Layout principal -->
+            <div class="av-layout">
+
+                <!-- ═══ Painel principal ═══ -->
+                <div class="av-main">
+
+                    <!-- Hero -->
+                    <div class="av-hero">
+                        <div class="av-hero-top">
+                            <div>
+                                <p class="av-hero-eyebrow">Resultados da avaliação</p>
+                                <p class="av-hero-name">{{ avaliacao_atual.aluno_nome if avaliacao_atual else 'Selecione um aluno' }}</p>
+                                <p class="av-hero-copy">{{ avaliacao_descricao|default('Composição corporal e medidas coletadas.', true) }}</p>
+                            </div>
+                            {% if avaliacao_atual %}
+                            <div class="av-hero-meta">
+                                <p class="av-hero-date">{{ avaliacao_atual.data }}</p>
+                                <span class="av-pill">{{ avaliacao_atual.classificacao|default('Peso normal', true) }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="av-stat-row">
+                            <div class="av-stat-card">
+                                <p class="av-stat-label">Peso</p>
+                                <p class="av-stat-value">{{ avaliacao_atual.peso|default('—', true) }}</p>
+                            </div>
+                            <div class="av-stat-card">
+                                <p class="av-stat-label">IMC</p>
+                                <p class="av-stat-value">{{ avaliacao_atual.imc|default('—', true) }}</p>
+                            </div>
+                            <div class="av-stat-card">
+                                <p class="av-stat-label">% Gordura</p>
+                                <p class="av-stat-value">{{ avaliacao_atual.gordura|default('—', true) }}</p>
+                            </div>
+                            <div class="av-stat-card">
+                                <p class="av-stat-label">Massa magra</p>
+                                <p class="av-stat-value">{{ avaliacao_atual.massa_magra|default('—', true) }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Destaques -->
+                    <div class="av-panel-card">
+                        <div class="av-panel-head">
+                            <div class="av-panel-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                            </div>
+                            <div>
+                                <p class="av-panel-eyebrow">Leitura corporal</p>
+                                <p class="av-panel-title">Destaques</p>
+                            </div>
+                        </div>
+                        <div class="av-mini-grid">
+                            <div class="av-mini-card"><p class="av-mini-label">Classificação IMC</p><p class="av-mini-value">{{ avaliacao_atual.classificacao|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Gordura nível</p><p class="av-mini-value">{{ avaliacao_atual.gordura_nivel|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">% Gordura recomendado</p><p class="av-mini-value">{{ avaliacao_atual.gordura_recomendada|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Massa gorda</p><p class="av-mini-value">{{ avaliacao_atual.massa_gorda|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Peso excedente</p><p class="av-mini-value">{{ avaliacao_atual.peso_excedente|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Carência muscular</p><p class="av-mini-value">{{ avaliacao_atual.carencia_muscular|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Peso ideal</p><p class="av-mini-value">{{ avaliacao_atual.peso_ideal|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Relação C/Q</p><p class="av-mini-value">{{ avaliacao_atual.relacao_cq|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Risco C/Q</p><p class="av-mini-value">{{ avaliacao_atual.conceito_rcq|default('—', true) }}</p></div>
+                            <div class="av-mini-card"><p class="av-mini-label">Σ 7 dobras</p><p class="av-mini-value">{{ avaliacao_atual.soma_dobras|default('—', true) }}</p></div>
+                        </div>
+                    </div>
+
+                    <!-- Medidas -->
+                    <div class="av-panel-card">
+                        <div class="av-panel-head">
+                            <div class="av-panel-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                            </div>
+                            <div>
+                                <p class="av-panel-eyebrow">Medidas coletadas</p>
+                                <p class="av-panel-title">Dobras e perímetros</p>
+                            </div>
+                        </div>
+                        <div class="av-mini-grid">
+                            {% for medida in medidas|default([], true) %}
+                            <div class="av-mini-card">
+                                <p class="av-mini-label">{{ medida.nome }}</p>
+                                <p class="av-mini-value">{{ medida.valor }}</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Fotos -->
+                    <div class="av-photos-panel" id="fotos-avaliacao">
+                        <div class="av-panel-head">
+                            <div class="av-panel-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5C4 6.1 5.1 5 6.5 5h2.2l1.2-1.5h4.2L15.3 5h2.2C18.9 5 20 6.1 20 7.5v9C20 17.9 18.9 19 17.5 19h-11C5.1 19 4 17.9 4 16.5v-9Z"/><circle cx="12" cy="12.5" r="3.1"/></svg>
+                            </div>
+                            <div>
+                                <p class="av-panel-eyebrow">Google Drive</p>
+                                <p class="av-panel-title">Fotos da avaliação física</p>
+                            </div>
+                        </div>
+
+                        {% if aluno_selecionado and aluno_selecionado.id %}
+                        <div class="av-photo-student">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                            <span>Aluno:</span>
+                            <strong>{{ aluno_selecionado.nome|default('Aluno', true) }}</strong>
+                        </div>
+
+                        {% if avaliacao_fotos.ready %}
+                            {% if avaliacao_fotos.can_upload %}
+                            <form action="{{ avaliacao_fotos.upload_url }}" method="post" enctype="multipart/form-data"
+                                  style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <label class="av-upload-zone" for="fotos_avaliacao" style="flex:1;min-width:0;">
+                                    <div class="av-upload-zone-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5C4 6.1 5.1 5 6.5 5h2.2l1.2-1.5h4.2L15.3 5h2.2C18.9 5 20 6.1 20 7.5v9C20 17.9 18.9 19 17.5 19h-11C5.1 19 4 17.9 4 16.5v-9Z"/><circle cx="12" cy="12.5" r="3.1"/></svg>
+                                    </div>
+                                    <div>
+                                        <strong>Selecionar fotos</strong>
+                                        <small>Imagens da avaliação física</small>
+                                    </div>
+                                    <input id="fotos_avaliacao" name="fotos" type="file" accept="image/*" multiple required
+                                           onchange="this.closest('label').querySelector('strong').textContent = this.files.length > 1 ? this.files.length + ' fotos selecionadas' : (this.files[0]?.name || 'Selecionar fotos')">
+                                </label>
+                                <button class="av-upload-submit" type="submit">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 18.5h14"/></svg>
+                                    Enviar
+                                </button>
+                            </form>
+                            {% if avaliacao_fotos.refresh_url %}
+                            <div style="text-align:right;margin-top:.5rem;">
+                                <a class="av-refresh-link" href="{{ avaliacao_fotos.refresh_url }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M4 12a8 8 0 018-8 8 8 0 016.93 4M20 12a8 8 0 01-8 8 8 8 0 01-6.93-4"/></svg>
+                                    Atualizar lista
+                                </a>
+                            </div>
+                            {% endif %}
+                            {% else %}
+                            <div class="av-photo-alert">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                                <div>
+                                    <strong>Fotos carregadas da pasta vinculada</strong>
+                                    <p>Para enviar novas fotos, conecte sua conta Google.</p>
+                                    <div class="av-photo-alert-actions">
+                                        {% if avaliacao_fotos.refresh_url %}<a class="av-btn av-btn-ghost" href="{{ avaliacao_fotos.refresh_url }}" style="padding:.4rem .9rem;font-size:.75rem;">Atualizar lista</a>{% endif %}
+                                        {% if avaliacao_fotos.can_connect %}<a class="av-btn av-btn-primary" href="{{ avaliacao_fotos.connect_url }}" style="padding:.4rem .9rem;font-size:.75rem;">Conectar Google</a>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if avaliacao_fotos.files %}
+                            <div class="av-photo-list" id="lista-fotos-avaliacao">
+                                {% for foto in avaliacao_fotos.files %}
+                                <div class="av-photo-row">
+                                    <div class="av-photo-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 6.5C4.5 5.4 5.4 4.5 6.5 4.5h11c1.1 0 2 .9 2 2v11c0 1.1-.9 2-2 2h-11c-1.1 0-2-.9-2-2v-11Z"/><path d="m6.5 16 3.2-3.2 2.4 2.4 2.1-2.1 3.3 3.3"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/></svg>
+                                    </div>
+                                    <div class="av-photo-meta">
+                                        <a class="av-photo-name" href="{{ foto.download_url }}" {% if foto.is_folder %}target="_blank" rel="noopener"{% endif %}>{{ foto.name }}</a>
+                                        <span class="av-photo-date">{{ foto.modifiedTime|default(foto.createdTime, true) }}</span>
+                                    </div>
+                                    <a class="av-photo-dl" href="{{ foto.download_url }}" {% if foto.is_folder %}target="_blank" rel="noopener"{% endif %}>{{ foto.download_label|default('Baixar', true) }}</a>
+                                    {% if not foto.is_folder %}
+                                    <form action="{{ url_for('excluir_foto_avaliacao', aluno_id=aluno_selecionado.id, file_id=foto.id) }}" method="post" style="margin:0" onsubmit="return confirm('Excluir esta foto?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="av-photo-del-btn" type="submit">Excluir</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="av-photo-empty">Nenhuma foto salva. Envie usando o campo acima.</div>
+                            {% endif %}
+                        {% else %}
+                        <div class="av-photo-alert">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                            <div>
+                                <strong>Google Drive não conectado</strong>
+                                <p>{{ avaliacao_fotos.error|default('Conecte sua conta Google para liberar o envio de fotos.', true) }}</p>
+                                {% if avaliacao_fotos.enabled %}
+                                <div class="av-photo-alert-actions">
+                                    <a class="av-btn av-btn-primary" href="{{ avaliacao_fotos.connect_url }}" style="padding:.4rem .9rem;font-size:.75rem;">Conectar Google</a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        {% else %}
+                        <div class="av-photo-picker">
+                            <label for="avaliacao_foto_aluno">Escolher aluno</label>
+                            <select id="avaliacao_foto_aluno" name="aluno_id" {% if not alunos %}disabled{% endif %}
+                                    onchange="if (this.value) window.location.href='{{ avaliacoes_url|default('/avaliacoes', true) }}?aluno_id=' + encodeURIComponent(this.value) + '#fotos-avaliacao'">
+                                <option value="">{% if alunos %}Selecione o aluno{% else %}Cadastre um aluno primeiro{% endif %}</option>
+                                {% for aluno in alunos %}<option value="{{ aluno.id }}">{{ aluno.nome }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="av-photo-empty">Selecione um aluno para ver e enviar fotos da avaliação.</div>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+                <!-- ═══ Sidebar histórico ═══ -->
+                <aside class="av-sidebar">
+                    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--av-text-3);margin-bottom:.65rem;">Histórico</div>
+
+                    {% for item in historico %}
+                    <div class="av-hist-card">
+                        <div class="av-hist-head">
+                            <div>
+                                {# item.numero e cronologico (a mais antiga e a 1). loop.index
+                                   numerava ao contrario, porque a lista vem da mais nova
+                                   para a mais velha: a avaliacao recem-criada aparecia como
+                                   "Avaliacao 1" e a primeira do aluno como a ultima. #}
+                                <p class="av-hist-index">Avaliação {{ item.numero|default(loop.revindex, true) }}</p>
+                                <p class="av-hist-date">{{ item.data }}</p>
+                            </div>
+                            <span class="av-pill">{{ item.classificacao }}</span>
+                        </div>
+                        <div class="av-hist-metrics">
+                            <div class="av-hist-metric"><p class="av-hist-metric-label">Peso</p><p class="av-hist-metric-val">{{ item.peso }}</p></div>
+                            <div class="av-hist-metric"><p class="av-hist-metric-label">IMC</p><p class="av-hist-metric-val">{{ item.imc }}</p></div>
+                            <div class="av-hist-metric"><p class="av-hist-metric-label">Gordura</p><p class="av-hist-metric-val">{{ item.gordura }}</p></div>
+                            <div class="av-hist-metric"><p class="av-hist-metric-label">Massa magra</p><p class="av-hist-metric-val">{{ item.massa_magra }}</p></div>
+                        </div>
+                        <div class="av-hist-actions">
+                            {% if item.exportar_pdf_url %}
+                            <a class="av-hist-export" href="{{ item.exportar_pdf_url }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 18.5h14"/></svg>
+                                Exportar PDF
+                            </a>
+                            {% endif %}
+                            {% if item.editar_url %}
+                            <button type="button" class="av-hist-action av-hist-edit"
+                                data-avaliacao-id="{{ item.id }}"
+                                data-editar-url="{{ item.editar_url }}"
+                                data-aluno-id="{{ item.aluno_id }}"
+                                data-data="{{ item.data_valor }}"
+                                data-sexo="{{ item.sexo_valor }}"
+                                data-peso="{{ item.peso_valor }}"
+                                data-estatura="{{ item.estatura_valor }}"
+                                data-idade="{{ item.idade_valor }}"
+                                data-peitoral="{{ item.peitoral }}"
+                                data-tricipital="{{ item.tricipital }}"
+                                data-subscapular="{{ item.subscapular }}"
+                                data-abdominal="{{ item.abdominal }}"
+                                data-suprailiaca="{{ item.suprailiaca }}"
+                                data-gordura-recomendada="{{ item.gordura_recomendada_valor }}"
+                                data-coxa="{{ item.coxa }}"
+                                data-perna="{{ item.perna }}"
+                                data-braco_direito="{{ item.braco_direito }}"
+                                data-peitoral_circ="{{ item.peitoral_circ }}"
+                                data-cintura="{{ item.cintura }}"
+                                data-quadril="{{ item.quadril }}"
+                                data-coxa_direita="{{ item.coxa_direita }}"
+                                data-perna_direita="{{ item.perna_direita }}"
+                                data-observacao="{{ item.observacao_valor }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                Editar
+                            </button>
+                            {% endif %}
+                            {% if item.excluir_url %}
+                            <form action="{{ item.excluir_url }}" method="post" style="margin:0"
+                                onsubmit="return confirm('Excluir esta avaliação? Esta ação não pode ser desfeita e recalcula os resultados exibidos.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="av-hist-action av-hist-delete">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                                    Excluir
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="av-hist-card"><p class="av-hist-empty">Nenhuma avaliação anterior.</p></div>
+                    {% endfor %}
+                </aside>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ══ DRAWER — NOVA AVALIAÇÃO ══ -->
+    <div class="av-drawer-wrap" id="nova-avaliacao">
+        <a class="av-drawer-overlay" href="{{ avaliacoes_url|default('/avaliacoes', true) }}" aria-label="Fechar"></a>
+        <div class="av-drawer">
+            <div class="av-drawer-head">
+                <div>
+                    <h2>Nova avaliação física</h2>
+                    <p>Preencha os dados da avaliação antropométrica</p>
+                </div>
+                <a class="av-drawer-close" href="{{ avaliacoes_url|default('/avaliacoes', true) }}" aria-label="Fechar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </a>
+            </div>
+            <div class="av-drawer-body">
+                <form id="form-avaliacao" action="{{ criar_avaliacao_url|default('/avaliacoes', true) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="av-form-section">Dados gerais</div>
+                    <div class="av-form-row">
+                        <div class="av-field">
+                            <label for="aluno_form_id">Aluno *</label>
+                            {# O aluno ja esta selecionado na tela: abrir "Nova avaliacao" e ter
+                               que escolher o aluno de novo era so retrabalho -- e um convite a
+                               salvar a avaliacao no aluno errado. #}
+                            <select id="aluno_form_id" name="aluno_id" required>
+                                <option value="" {% if not aluno_selecionado %}selected{% endif %}>Selecione</option>
+                                {% for aluno in alunos %}<option value="{{ aluno.id }}" data-sexo="{{ aluno.sexo|default('', true) }}" data-nascimento="{{ aluno.data_nascimento_iso|default('', true) }}" {% if aluno_selecionado and aluno.id == aluno_selecionado.id %}selected{% endif %}>{{ aluno.nome }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="av-field">
+                            <label for="sexo">Sexo *</label>
+                            <select id="sexo" name="sexo" required>
+                                <option value="Masculino">Masculino</option>
+                                <option value="Feminino">Feminino</option>
+                            </select>
+                        </div>
+                        <div class="av-field"><label for="data">Data da avaliação</label><input id="data" name="data" type="date"></div>
+                    </div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="peso">Peso (kg)</label><input id="peso" name="peso" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="estatura">Estatura (cm)</label><input id="estatura" name="estatura" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field">
+                            <label for="idade">Idade</label><input id="idade" name="idade" type="number" placeholder="0">
+                            <small id="idade-hint" style="font-size:.68rem;color:var(--av-text-3);"></small>
+                        </div>
+                    </div>
+                    <!-- Ordem das dobras definida na reuniao: e a ordem em que o
+                         personal coleta as medidas com o adipometro. Mudar a ordem
+                         dos campos evita ter que pular de campo em campo. -->
+                    <div class="av-form-section">Dobras cutâneas (mm)</div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="tricipital">Tricipital</label><input id="tricipital" name="tricipital" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="subscapular">Subescapular</label><input id="subscapular" name="subscapular" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="suprailiaca">Supra-ilíaca</label><input id="suprailiaca" name="suprailiaca" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="abdominal">Abdominal (ABS)</label><input id="abdominal" name="abdominal" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="peitoral">Peitoral</label><input id="peitoral" name="peitoral" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="coxa">Coxa</label><input id="coxa" name="coxa" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="perna">Perna</label><input id="perna" name="perna" type="number" step="0.01" placeholder="0.0"></div>
+                    </div>
+
+                    <div class="av-form-row">
+                        <div class="av-field">
+                            <label for="gordura">% Gordura (calculado — protocolo YMCA)</label>
+                            <input id="gordura" name="gordura" type="number" step="0.01" placeholder="Preencha as dobras, o sexo e a idade" readonly>
+                            <small id="gordura-hint" style="font-size:.68rem;color:var(--av-text-3);">Calculado automaticamente pelo protocolo YMCA (tricipital + suprailíaca + abdominal + coxa).</small>
+                        </div>
+                        <div class="av-field">
+                            <label for="gordura_recomendada">% Gordura recomendado</label>
+                            <input id="gordura_recomendada" name="gordura_recomendada" type="number" step="0.1" min="1" max="60" placeholder="0.0">
+                            <small style="font-size:.68rem;color:var(--av-text-3);">Meta de gordura do aluno — usada no peso excedente, carência muscular e peso ideal.</small>
+                        </div>
+                    </div>
+
+                    <div class="av-form-section">Circunferências (cm)</div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="braco_direito">Braço dir.</label><input id="braco_direito" name="braco_direito" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="peitoral_circ">Peitoral</label><input id="peitoral_circ" name="peitoral_circ" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="cintura">Cintura</label><input id="cintura" name="cintura" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="quadril">Quadril</label><input id="quadril" name="quadril" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="coxa_direita">Coxa dir.</label><input id="coxa_direita" name="coxa_direita" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="perna_direita">Perna dir.</label><input id="perna_direita" name="perna_direita" type="number" step="0.01" placeholder="0.0"></div>
+                    </div>
+
+                    <div class="av-field">
+                        <label for="observacoes">Observações</label>
+                        <textarea id="observacoes" name="observacoes" rows="3" placeholder="Observações adicionais sobre a avaliação..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="av-drawer-foot">
+                <a class="av-cancel-btn" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Cancelar</a>
+                <button class="av-submit-btn" type="submit" form="form-avaliacao">Salvar avaliação</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ DRAWER — EDITAR AVALIAÇÃO ══ -->
+    <div class="av-drawer-wrap" id="editar-avaliacao">
+        <a class="av-drawer-overlay" href="{{ avaliacoes_url|default('/avaliacoes', true) }}" aria-label="Fechar" data-fechar-edicao></a>
+        <div class="av-drawer">
+            <div class="av-drawer-head">
+                <div>
+                    <h2>Editar avaliação física</h2>
+                    <p>Altere os dados — os resultados são recalculados ao salvar</p>
+                </div>
+                <a class="av-drawer-close" href="{{ avaliacoes_url|default('/avaliacoes', true) }}" aria-label="Fechar" data-fechar-edicao>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </a>
+            </div>
+            <div class="av-drawer-body">
+                <!-- action FIXO e alvo no campo avaliacao_id: com action vazio, um
+                     navegador que nao rodasse o JS enviava a edicao para /avaliacoes,
+                     que e a rota de criacao - e a "edicao" virava uma avaliacao nova
+                     no topo da lista. -->
+                <form id="form-editar-avaliacao" action="{{ editar_avaliacao_url|default('/avaliacoes/editar', true) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="avaliacao_id" id="e_avaliacao_id" value="">
+
+                    <div class="av-form-section">Dados gerais</div>
+                    <div class="av-form-row">
+                        <div class="av-field">
+                            <label for="e_aluno_form_id">Aluno *</label>
+                            <select id="e_aluno_form_id" name="aluno_id" required>
+                                <option value="" {% if not aluno_selecionado %}selected{% endif %}>Selecione</option>
+                                {% for aluno in alunos %}<option value="{{ aluno.id }}" {% if aluno_selecionado and aluno.id == aluno_selecionado.id %}selected{% endif %}>{{ aluno.nome }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="av-field">
+                            <label for="e_sexo">Sexo *</label>
+                            <select id="e_sexo" name="sexo" required>
+                                <option value="Masculino">Masculino</option>
+                                <option value="Feminino">Feminino</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="e_data">Data</label><input id="e_data" name="data" type="date"></div>
+                        <div class="av-field"><label for="e_peso">Peso (kg)</label><input id="e_peso" name="peso" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_estatura">Estatura (cm)</label><input id="e_estatura" name="estatura" type="number" step="0.01" placeholder="0.0"></div>
+                    </div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="e_idade">Idade</label><input id="e_idade" name="idade" type="number" placeholder="0"></div>
+                    </div>
+                    <!-- Mesma ordem de coleta do formulario de nova avaliacao. -->
+                    <div class="av-form-section">Dobras cutâneas (mm)</div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="e_tricipital">Tricipital</label><input id="e_tricipital" name="tricipital" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_subscapular">Subescapular</label><input id="e_subscapular" name="subscapular" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_suprailiaca">Supra-ilíaca</label><input id="e_suprailiaca" name="suprailiaca" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_abdominal">Abdominal (ABS)</label><input id="e_abdominal" name="abdominal" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_peitoral">Peitoral</label><input id="e_peitoral" name="peitoral" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_coxa">Coxa</label><input id="e_coxa" name="coxa" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_perna">Perna</label><input id="e_perna" name="perna" type="number" step="0.01" placeholder="0.0"></div>
+                    </div>
+
+                    <div class="av-form-row">
+                        <div class="av-field">
+                            <label for="e_gordura">% Gordura (calculado — protocolo YMCA)</label>
+                            <input id="e_gordura" name="gordura" type="number" step="0.01" placeholder="Preencha as dobras, o sexo e a idade" readonly>
+                            <small id="e_gordura-hint" style="font-size:.68rem;color:var(--av-text-3);">Recalculado automaticamente pelo protocolo YMCA (tricipital + suprailíaca + abdominal + coxa).</small>
+                        </div>
+                        <div class="av-field">
+                            <label for="e_gordura_recomendada">% Gordura recomendado</label>
+                            <input id="e_gordura_recomendada" name="gordura_recomendada" type="number" step="0.1" min="1" max="60" placeholder="0.0">
+                            <small style="font-size:.68rem;color:var(--av-text-3);">Meta de gordura do aluno — usada no peso excedente, carência muscular e peso ideal.</small>
+                        </div>
+                    </div>
+
+                    <div class="av-form-section">Circunferências (cm)</div>
+                    <div class="av-form-row3">
+                        <div class="av-field"><label for="e_braco_direito">Braço dir.</label><input id="e_braco_direito" name="braco_direito" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_peitoral_circ">Peitoral</label><input id="e_peitoral_circ" name="peitoral_circ" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_cintura">Cintura</label><input id="e_cintura" name="cintura" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_quadril">Quadril</label><input id="e_quadril" name="quadril" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_coxa_direita">Coxa dir.</label><input id="e_coxa_direita" name="coxa_direita" type="number" step="0.01" placeholder="0.0"></div>
+                        <div class="av-field"><label for="e_perna_direita">Perna dir.</label><input id="e_perna_direita" name="perna_direita" type="number" step="0.01" placeholder="0.0"></div>
+                    </div>
+
+                    <div class="av-field">
+                        <label for="e_observacoes">Observações</label>
+                        <textarea id="e_observacoes" name="observacoes" rows="3" placeholder="Observações adicionais sobre a avaliação..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="av-drawer-foot">
+                <a class="av-cancel-btn" href="{{ avaliacoes_url|default('/avaliacoes', true) }}" data-fechar-edicao>Cancelar</a>
+                <button class="av-submit-btn" type="submit" form="form-editar-avaliacao">Salvar alterações</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+    <script>
+        // ES5 de proposito. Arrow functions e NodeList.forEach quebram o script
+        // inteiro em WebView de Android antigo (arrow = erro de sintaxe; forEach
+        // em NodeList so existe a partir do Chrome 51). Como este bloco tambem
+        // liga o botao "Editar", um erro aqui deixava o formulario de edicao sem
+        // alvo - e a edicao virava uma avaliacao nova.
+        function lista(seletor) {
+            return Array.prototype.slice.call(document.querySelectorAll(seletor));
+        }
+
+        lista('.av-feedback').forEach(function (el) {
+            setTimeout(function () {
+                el.style.transition = 'opacity .5s';
+                el.style.opacity = '0';
+                setTimeout(function () { el.style.display = 'none'; }, 500);
+            }, 4000);
+        });
+
+        // Data da avaliação: sugere "hoje" por padrão, mas o personal pode escolher
+        // qualquer data (inclusive retroativa) para registrar avaliações passadas.
+        (function () {
+            var dataEl = document.getElementById('data');
+            if (dataEl && !dataEl.value) {
+                var hoje = new Date();
+                var off = hoje.getTimezoneOffset();
+                var local = new Date(hoje.getTime() - off * 60000);
+                dataEl.value = local.toISOString().slice(0, 10);
+            }
+        })();
+
+        // ── % de gordura calculado ao vivo (protocolo YMCA) ──
+        // Espelha a célula D30 da planilha "MODELO AVALIAÇÃO FÍSICA":
+        //   M: (0,29288*S) - (0,0005*S²)  + (0,15845*idade) - 5,76377
+        //   F: (0,29669*S) - (0,00043*S²) + (0,02963*idade) + 1,4072
+        // onde S = tricipital + suprailíaca + abdominal + coxa.
+        // As 7 dobras continuam sendo coletadas — as outras 3 entram apenas no
+        // "Somatório de Dobras" (=SUM(C12:C18) na planilha).
+        // Aplica-se tanto ao formulário de nova avaliação quanto ao de edição.
+        function ativarCalculoGordura(prefixo) {
+            var camposYmca = ['tricipital', 'suprailiaca', 'abdominal', 'coxa'];
+            var camposTodos = ['peitoral', 'tricipital', 'subscapular', 'abdominal', 'suprailiaca', 'coxa', 'perna'];
+            var gorduraEl = document.getElementById(prefixo + 'gordura');
+            if (!gorduraEl) return null;
+            var hintEl = document.getElementById(prefixo + 'gordura-hint');
+            var sexoEl = document.getElementById(prefixo + 'sexo');
+            var idadeEl = document.getElementById(prefixo + 'idade');
+            var metaEl = document.getElementById(prefixo + 'gordura_recomendada');
+
+            function num(id) {
+                var el = document.getElementById(prefixo + id);
+                if (!el || el.value === '') return null;
+                var v = parseFloat(el.value);
+                return isNaN(v) ? null : v;
+            }
+
+            function calcular() {
+                var valores = camposYmca.map(num);
+                var idade = idadeEl ? parseFloat(idadeEl.value) : NaN;
+                var feminino = sexoEl && (sexoEl.value || '').toLowerCase().charAt(0) === 'f';
+
+                // Sugere a meta de gordura conforme o sexo, sem sobrescrever o
+                // que o personal já tiver digitado.
+                if (metaEl && !metaEl.value) metaEl.placeholder = feminino ? '23' : '15';
+
+                if (valores.some(function (v) { return v === null; }) || isNaN(idade) || idade <= 0) {
+                    gorduraEl.value = '';
+                    if (hintEl) hintEl.textContent = 'Preencha tricipital, suprailíaca, abdominal e coxa, além do sexo e da idade.';
+                    return;
+                }
+                var soma = valores.reduce(function (a, b) { return a + b; }, 0);
+                var g = feminino
+                    ? (0.29669 * soma) - (0.00043 * soma * soma) + (0.02963 * idade) + 1.4072
+                    : (0.29288 * soma) - (0.0005 * soma * soma) + (0.15845 * idade) - 5.76377;
+                if (!isFinite(g) || g <= 0 || g >= 100) {
+                    gorduraEl.value = '';
+                    if (hintEl) hintEl.textContent = 'Valores das dobras fora da faixa esperada — revise os dados.';
+                    return;
+                }
+                gorduraEl.value = g.toFixed(2);
+
+                var somaTotal = camposTodos.map(num).reduce(function (a, b) { return a + (b || 0); }, 0);
+                if (hintEl) {
+                    hintEl.textContent = 'Protocolo YMCA · Σ 4 dobras = ' + soma.toFixed(1) +
+                        ' mm · Σ 7 dobras = ' + somaTotal.toFixed(1) + ' mm.';
+                }
+            }
+
+            camposTodos.concat(['idade']).forEach(function (id) {
+                var el = document.getElementById(prefixo + id);
+                if (el) el.addEventListener('input', calcular);
+            });
+            if (sexoEl) sexoEl.addEventListener('change', calcular);
+            calcular();
+            return calcular;
+        }
+
+        var recalcularNova = ativarCalculoGordura('');
+        var recalcularEdicao = ativarCalculoGordura('e_');
+
+        // ── Sexo e idade vindos do cadastro do aluno ──
+        // Nao precisa escolher o sexo nem digitar a idade a cada avaliacao: os
+        // dois saem do cadastro. A idade e a da DATA DA AVALIACAO (avaliacao
+        // retroativa usa a idade daquele dia). Os campos continuam editaveis e,
+        // se o cadastro nao tiver o dado, nada e preenchido.
+        (function () {
+            var alunoEl = document.getElementById('aluno_form_id');
+            var sexoEl = document.getElementById('sexo');
+            var idadeEl = document.getElementById('idade');
+            var dataEl = document.getElementById('data');
+            var hintEl = document.getElementById('idade-hint');
+            if (!alunoEl || !sexoEl || !idadeEl) return;
+            var idadeAutomatica = '';
+
+            function idadeEm(nascimento, referencia) {
+                var n = /^(\d{4})-(\d{2})-(\d{2})$/.exec(nascimento || '');
+                if (!n) return null;
+                var r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(referencia || '');
+                var hoje = new Date();
+                var ano = r ? +r[1] : hoje.getFullYear();
+                var mes = r ? +r[2] : hoje.getMonth() + 1;
+                var dia = r ? +r[3] : hoje.getDate();
+                var anos = ano - n[1];
+                if (mes < +n[2] || (mes === +n[2] && dia < +n[3])) anos--;
+                return anos >= 0 ? anos : null;
+            }
+
+            function aplicar() {
+                var opt = alunoEl.options[alunoEl.selectedIndex];
+                var sexo = opt ? opt.getAttribute('data-sexo') : '';
+                var idade = idadeEm(opt ? opt.getAttribute('data-nascimento') : '', dataEl ? dataEl.value : '');
+                if (sexo) sexoEl.value = sexo;
+                // So troca a idade que foi preenchida automaticamente; se o
+                // personal digitou outra, respeita.
+                if (idadeEl.value === '' || idadeEl.value === idadeAutomatica) {
+                    idadeEl.value = idade !== null ? String(idade) : '';
+                    idadeAutomatica = idadeEl.value;
+                }
+                if (hintEl) {
+                    hintEl.textContent = idade !== null
+                        ? 'Calculada pela data de nascimento do cadastro.'
+                        : (opt && opt.value ? 'Sem data de nascimento no cadastro: preencha a idade.' : '');
+                }
+                if (recalcularNova) recalcularNova();
+            }
+
+            alunoEl.addEventListener('change', aplicar);
+            if (dataEl) dataEl.addEventListener('change', aplicar);
+            aplicar();
+        })();
+
+        // ── Preenche e abre o drawer de edição a partir dos dados do card ──
+        (function () {
+            var form = document.getElementById('form-editar-avaliacao');
+            if (!form) return;
+            var campos = ['aluno-id:e_aluno_form_id', 'data:e_data', 'sexo:e_sexo', 'peso:e_peso',
+                'estatura:e_estatura', 'idade:e_idade', 'peitoral:e_peitoral',
+                'tricipital:e_tricipital', 'subscapular:e_subscapular', 'abdominal:e_abdominal',
+                'suprailiaca:e_suprailiaca', 'coxa:e_coxa', 'perna:e_perna',
+                'gordura-recomendada:e_gordura_recomendada', 'braco_direito:e_braco_direito',
+                'peitoral_circ:e_peitoral_circ', 'cintura:e_cintura', 'quadril:e_quadril',
+                'coxa_direita:e_coxa_direita', 'perna_direita:e_perna_direita', 'observacao:e_observacoes'];
+
+            function limpar(v) {
+                if (v === undefined || v === null) return '';
+                v = String(v).trim();
+                return (v === '—' || v.toLowerCase() === 'none') ? '' : v;
+            }
+
+            var alvoEl = document.getElementById('e_avaliacao_id');
+
+            lista('.av-hist-edit').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    // O action do formulario ja aponta para a rota de edicao; o
+                    // que muda a cada clique e qual avaliacao sera gravada.
+                    if (alvoEl) alvoEl.value = btn.getAttribute('data-avaliacao-id') || '';
+                    campos.forEach(function (par) {
+                        var pares = par.split(':');
+                        var el = document.getElementById(pares[1]);
+                        if (el) el.value = limpar(btn.getAttribute('data-' + pares[0]));
+                    });
+                    if (recalcularEdicao) recalcularEdicao();
+                    window.location.hash = 'editar-avaliacao';
+                });
+            });
+
+            lista('[data-fechar-edicao]').forEach(function (el) {
+                el.addEventListener('click', function () {
+                    if (window.location.hash === '#editar-avaliacao') {
+                        history.replaceState(null, '', window.location.pathname + window.location.search);
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

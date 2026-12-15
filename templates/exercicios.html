@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ page_title|default('CONFIE - Exercícios', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    {% include '_pwa_head.html' %}
+</head>
+<body class="personal-page page-exercicios">
+    {% set pagina_ativa = pagina_ativa|default('exercicios', true) %}
+    {% set exercicios_lista = exercicios|default([], true) %}
+    {% set marca_logo_url_valor = marca_logo_url|default('', true) %}
+
+    <div class="dashboard-layout">
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-brand">
+                <a class="sidebar-logo" href="{{ dashboard_url|default('/dashboard', true) }}">
+                    {% if marca_logo_url_valor %}
+                    <img src="{{ marca_logo_url_valor }}" alt="{{ marca_nome|default('Marca', true) }}" class="sidebar-logo-image">
+                    {% else %}
+                    <span>{{ marca_nome|default('CONFIE PERSONAL', true) }}</span>
+                    {% endif %}
+                </a>
+                <p class="sidebar-user">{{ profissional_nome|default('', true) }}</p>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Menu principal">
+                <a class="sidebar-link {% if pagina_ativa == 'dashboard' %}is-active{% endif %}" href="{{ dashboard_url|default('/dashboard', true) }}">Dashboard</a>
+                <a class="sidebar-link {% if pagina_ativa == 'alunos' %}is-active{% endif %}" href="{{ alunos_url|default('/alunos', true) }}">Alunos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'exercicios' %}is-active{% endif %}" href="{{ exercicios_url|default('/exercicios', true) }}">Exercícios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'treinos' %}is-active{% endif %}" href="{{ treinos_url|default('/treinos', true) }}">Treinos</a>
+                <a class="sidebar-link {% if pagina_ativa == 'agenda' %}is-active{% endif %}" href="{{ agenda_url|default('/agenda', true) }}">Agenda</a>
+                <a class="sidebar-link {% if pagina_ativa == 'mensagens' %}is-active{% endif %}" href="{{ mensagens_url|default('/mensagens', true) }}">Mensagens</a>
+                <a class="sidebar-link {% if pagina_ativa == 'anamnese' %}is-active{% endif %}" href="{{ anamnese_url|default('/anamnese', true) }}">Anamnese</a>
+                <a class="sidebar-link {% if pagina_ativa == 'observacoes' %}is-active{% endif %}" href="{{ observacoes_url|default('/observacoes', true) }}">Observações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'avaliacoes' %}is-active{% endif %}" href="{{ avaliacoes_url|default('/avaliacoes', true) }}">Avaliações</a>
+                <a class="sidebar-link {% if pagina_ativa == 'evolucao' %}is-active{% endif %}" href="{{ evolucao_url|default('/evolucao', true) }}">Evolução</a>
+                <a class="sidebar-link {% if pagina_ativa == 'financeiro' %}is-active{% endif %}" href="{{ financeiro_url|default('/financeiro', true) }}">Financeiro</a>
+                <a class="sidebar-link {% if pagina_ativa == 'lembretes' %}is-active{% endif %}" href="{{ lembretes_url|default('/lembretes-whatsapp', true) }}">Lembretes</a>
+                <a class="sidebar-link {% if pagina_ativa == 'relatorio' %}is-active{% endif %}" href="{{ relatorio_url|default('/relatorio', true) }}">Relatórios</a>
+                <a class="sidebar-link {% if pagina_ativa == 'configuracoes' %}is-active{% endif %}" href="{{ configuracoes_url|default('/configuracoes', true) }}">Configurações</a>
+                <a class="sidebar-link" href="{{ logout_url|default('/logout', true) }}">Sair</a>
+            </nav>
+        </aside>
+
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Exercícios</h1>
+                    <p class="dashboard-subtitle" id="exercicios-subtitulo">{{ total_exercicios|default(exercicios_lista|length, true) }} exercícios no banco</p>
+                </div>
+
+                <a class="button ui-btn ui-btn-primary dashboard-add-button" href="#novo-exercicio-modal">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    Adicionar exercício
+                </a>
+            </header>
+
+            {% if sucesso %}
+            <section class="student-feedback student-feedback-success" aria-label="Mensagem de sucesso">
+                <p>{{ sucesso }}</p>
+            </section>
+            {% endif %}
+
+            {% if erro %}
+            <section class="student-feedback student-feedback-error" aria-label="Mensagem de erro">
+                <p>{{ erro }}</p>
+            </section>
+            {% endif %}
+
+            <section class="exercicios-toolbar" aria-label="Busca de exercícios">
+                <form class="exercicios-search-form" action="{{ exercicios_url|default('/exercicios', true) }}" method="get">
+                    <div class="exercicios-search-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/>
+                            <path d="M16 16L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        <input type="search" id="exercicios-busca" name="busca" value="{{ busca|default('', true) }}" placeholder="Buscar exercícios..." autocomplete="off">
+                    </div>
+                </form>
+            </section>
+
+            <section class="exercicios-grid" aria-label="Lista de exercícios">
+                {% for exercicio in exercicios_lista %}
+                <article class="exercicios-card ui-card" data-busca="{{ ((exercicio.nome|default('', true)) ~ ' ' ~ (exercicio.grupo_muscular|default('', true)) ~ ' ' ~ (exercicio.dificuldade|default('', true)))|lower }}">
+                    <div class="exercicios-card-media">
+                        {% if exercicio.imagem_url %}
+                        <img src="{{ exercicio.imagem_url }}" alt="{{ exercicio.nome }}">
+                        {% else %}
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M7 8L9 6L12 9L10 11L7 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                            <path d="M14 15L16 13L19 16L17 18L14 15Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                            <path d="M10 11L14 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                        {% endif %}
+                    </div>
+
+                    <div class="exercicios-card-body">
+                        <h2 class="exercicios-card-title">{{ exercicio.nome }}</h2>
+                        <p class="exercicios-card-group">{{ exercicio.grupo_muscular|default('Grupo não informado', true) }}</p>
+
+                        <div class="exercicios-card-meta">
+                            <span>{{ exercicio.dificuldade|default('Intermediário', true) }}</span>
+                            {% if exercicio.video_url %}
+                            <button type="button" class="treinos-execution-trigger" data-execution-title="{{ exercicio.nome|default('Exercício', true) }}" data-execution-image="{{ exercicio.imagem_url|default('', true) }}" data-execution-video="{{ exercicio.video_url|default('', true) }}">Ver execução</button>
+                            {% endif %}
+                        </div>
+
+                        {% if exercicio.descricao %}
+                        <p class="exercicios-card-description">{{ exercicio.descricao }}</p>
+                        {% endif %}
+
+                        <div class="exercicios-card-actions">
+                            <a class="exercicios-action" href="{{ editar_exercicio_url_base|default('/exercicios/editar', true) }}/{{ exercicio.id }}#novo-exercicio-modal">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M4 20H8L18 10L14 6L4 16V20Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                    <path d="M12.5 7.5L16.5 11.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                </svg>
+                                Editar
+                            </a>
+
+                            {% if exercicio.pode_excluir %}
+                            <form action="{{ excluir_exercicio_url_base|default('/exercicios/excluir', true) }}/{{ exercicio.id }}" method="post">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_form_token() }}">
+                                <button class="exercicios-action exercicios-action-danger" type="submit" aria-label="Excluir exercicio">
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M5 7H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                        <path d="M9 7V5H15V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                        <path d="M8 7V19H16V7" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% else %}
+                <article class="exercicios-empty-panel ui-card">
+                    <div>
+                        <h2>Nenhum exercício encontrado</h2>
+                        <p>Cadastre o primeiro exercício ou ajuste a busca para encontrar um item do banco.</p>
+                    </div>
+                </article>
+                {% endfor %}
+
+                <article class="exercicios-empty-panel ui-card" id="exercicios-sem-resultado" hidden>
+                    <div>
+                        <h2>Nenhum exercício encontrado</h2>
+                        <p>Nenhum exercício corresponde à busca. Tente outras letras.</p>
+                    </div>
+                </article>
+            </section>
+
+            <section aria-label="Dados para integração" hidden>
+                <form id="exercicios-contexto">
+                    <input type="hidden" name="profissional_id" value="{{ profissional_id|default('', true) }}">
+                    <input type="hidden" name="total_exercicios" value="{{ total_exercicios|default(exercicios_lista|length, true) }}">
+                    <input type="hidden" name="buscar_exercicios_url" value="{{ exercicios_url|default('/exercicios', true) }}">
+                    <input type="hidden" name="salvar_exercicio_url" value="{{ salvar_exercicio_url|default('/exercicios/salvar', true) }}">
+                    <input type="hidden" name="upload_imagem_url" value="{{ upload_imagem_url|default('/exercicios/upload-imagem', true) }}">
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <section class="student-modal-wrap" id="novo-exercicio-modal" aria-label="Cadastro de exercício">
+        <a class="student-modal-overlay" href="{{ exercicios_url|default('/exercicios', true) }}" aria-label="Fechar modal"></a>
+        <div class="student-modal exercicios-modal">
+            <div class="student-modal-header">
+                <h2>{{ modal_titulo|default('Novo exercício', true) }}</h2>
+                <a class="student-modal-close" href="{{ exercicios_url|default('/exercicios', true) }}" aria-label="Fechar modal">&times;</a>
+            </div>
+
+            <form class="student-form" action="{{ salvar_exercicio_url|default('/exercicios/salvar', true) }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_form_token() }}">
+                <input type="hidden" name="exercicio_id" value="{{ exercicio_edicao.id|default('', true) }}">
+                <input type="hidden" name="profissional_id" value="{{ profissional_id|default('', true) }}">
+
+                <div class="field">
+                    <label for="nome">Nome do exercício</label>
+                    <input id="nome" name="nome" type="text" placeholder="Ex: Supino reto" value="{{ exercicio_edicao.nome|default('', true) }}" required>
+                </div>
+
+                <div class="exercicios-modal-row">
+                    <div class="field">
+                        <label for="grupo_muscular">Grupo muscular</label>
+                        <select id="grupo_muscular" name="grupo_muscular" required>
+                            <option value="">Selecione</option>
+                            {% for grupo in grupos_musculares|default(['Peito', 'Costas', 'Pernas', 'Ombros', 'Braços', 'Core'], true) %}
+                            <option value="{{ grupo }}" {% if exercicio_edicao.grupo_muscular|default('', true) == grupo %}selected{% endif %}>{{ grupo }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="dificuldade">Dificuldade</label>
+                        <select id="dificuldade" name="dificuldade" required>
+                            {% for nivel in niveis_dificuldade|default(['Iniciante', 'Intermediário', 'Avançado'], true) %}
+                            <option value="{{ nivel }}" {% if exercicio_edicao.dificuldade|default('Intermediário', true) == nivel %}selected{% endif %}>{{ nivel }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="descricao">Descrição</label>
+                    <textarea id="descricao" name="descricao" rows="4" placeholder="Instruções de execução...">{{ exercicio_edicao.descricao|default('', true) }}</textarea>
+                </div>
+
+                <div class="exercicios-modal-row">
+                    <div class="field">
+                        <label for="video_url">URL do vídeo</label>
+                        <input id="video_url" name="video_url" type="url" placeholder="https://youtube.com/..." value="{{ exercicio_edicao.video_url|default('', true) }}">
+                    </div>
+
+                    <div class="field">
+                        <label for="imagem_url">Foto do exercício</label>
+                        <input id="imagem_url" name="imagem_url" type="text" inputmode="url" placeholder="Cole a URL da imagem, do YouTube ou do Drive" value="{{ exercicio_edicao.imagem_url|default('', true) }}">
+                    </div>
+                </div>
+
+                <div class="field exercicios-imagem-fontes">
+                    <p class="exercicios-imagem-ajuda">Você pode colar qualquer um destes links — a foto é gerada automaticamente:</p>
+                    <ul class="exercicios-imagem-lista">
+                        <li><strong>Vídeo do YouTube</strong> — usa a miniatura do vídeo (ex.: youtube.com/watch?v=… ou youtu.be/…)</li>
+                        <li><strong>Google Drive público</strong> — link de compartilhamento do arquivo (ex.: drive.google.com/file/d/…)</li>
+                        <li><strong>Foto do Google / imagem direta</strong> — endereço direto da imagem (ex.: lh3.googleusercontent.com/… ou …/foto.jpg)</li>
+                    </ul>
+                    <div class="exercicios-imagem-preview" id="imagem-preview" hidden>
+                        <img id="imagem-preview-img" src="" alt="Pré-visualização da foto do exercício">
+                        <span class="exercicios-imagem-preview-erro" id="imagem-preview-erro" hidden>Não foi possível carregar esta imagem. Verifique se o link é público.</span>
+                    </div>
+                </div>
+
+                <button class="button-block" type="submit">Adicionar exercício</button>
+            </form>
+        </div>
+    </section>
+    {% include "_execucao_exercicio_modal.html" %}
+
+    <script>
+    (function () {
+        var input = document.getElementById('imagem_url');
+        var preview = document.getElementById('imagem-preview');
+        var previewImg = document.getElementById('imagem-preview-img');
+        var previewErro = document.getElementById('imagem-preview-erro');
+        if (!input || !preview || !previewImg) { return; }
+
+        function extrairYoutubeId(url) {
+            var padroes = [
+                /youtu\.be\/([A-Za-z0-9_-]{11})/,
+                /youtube\.com\/watch\?[^ ]*v=([A-Za-z0-9_-]{11})/,
+                /youtube\.com\/embed\/([A-Za-z0-9_-]{11})/,
+                /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
+                /youtube\.com\/live\/([A-Za-z0-9_-]{11})/
+            ];
+            for (var i = 0; i < padroes.length; i++) {
+                var m = url.match(padroes[i]);
+                if (m) { return m[1]; }
+            }
+            return '';
+        }
+
+        function extrairDriveId(url) {
+            var padroes = [
+                /drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/,
+                /drive\.google\.com\/[^ ]*[?&]id=([A-Za-z0-9_-]+)/,
+                /drive\.usercontent\.google\.com\/[^ ]*[?&]id=([A-Za-z0-9_-]+)/,
+                /docs\.google\.com\/[^ ]*[?&]id=([A-Za-z0-9_-]+)/
+            ];
+            for (var i = 0; i < padroes.length; i++) {
+                var m = url.match(padroes[i]);
+                if (m) { return m[1]; }
+            }
+            return '';
+        }
+
+        function normalizar(url) {
+            var value = (url || '').trim();
+            if (!value) { return ''; }
+            var yt = extrairYoutubeId(value);
+            if (yt) { return 'https://img.youtube.com/vi/' + yt + '/hqdefault.jpg'; }
+            if (value.indexOf('drive.google.com') !== -1 || value.indexOf('drive.usercontent.google.com') !== -1) {
+                var driveId = extrairDriveId(value);
+                if (driveId) { return 'https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1000'; }
+            }
+            return value;
+        }
+
+        function atualizarPreview() {
+            var final = normalizar(input.value);
+            if (!final) {
+                preview.hidden = true;
+                previewImg.removeAttribute('src');
+                return;
+            }
+            previewErro.hidden = true;
+            previewImg.hidden = false;
+            previewImg.src = final;
+            preview.hidden = false;
+        }
+
+        previewImg.addEventListener('error', function () {
+            if (previewImg.getAttribute('src')) {
+                previewImg.hidden = true;
+                previewErro.hidden = false;
+            }
+        });
+        previewImg.addEventListener('load', function () {
+            previewImg.hidden = false;
+            previewErro.hidden = true;
+        });
+
+        input.addEventListener('input', atualizarPreview);
+        input.addEventListener('change', atualizarPreview);
+        atualizarPreview();
+    })();
+    </script>
+    <script>
+    (function () {
+        var input = document.getElementById('exercicios-busca');
+        var grid = document.querySelector('.exercicios-grid');
+        if (!input || !grid) { return; }
+        var cards = Array.prototype.slice.call(grid.querySelectorAll('.exercicios-card'));
+        var vazio = document.getElementById('exercicios-sem-resultado');
+        var subtitulo = document.getElementById('exercicios-subtitulo');
+        var totalTexto = subtitulo ? subtitulo.textContent : '';
+
+        function normalizar(texto) {
+            return (texto || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[̀-ͯ]/g, '')
+                .trim();
+        }
+
+        function filtrar() {
+            var termo = normalizar(input.value);
+            var visiveis = 0;
+            cards.forEach(function (card) {
+                var alvo = normalizar(card.getAttribute('data-busca') || card.textContent);
+                var combina = !termo || alvo.indexOf(termo) !== -1;
+                card.style.display = combina ? '' : 'none';
+                if (combina) { visiveis += 1; }
+            });
+            if (vazio) { vazio.hidden = (cards.length === 0) || (visiveis !== 0); }
+            if (subtitulo) {
+                subtitulo.textContent = termo
+                    ? (visiveis + (visiveis === 1 ? ' exercício encontrado' : ' exercícios encontrados'))
+                    : totalTexto;
+            }
+        }
+
+        var form = input.closest('form');
+        if (form) {
+            form.addEventListener('submit', function (evento) {
+                evento.preventDefault();
+                filtrar();
+            });
+        }
+        input.addEventListener('input', filtrar);
+        input.addEventListener('search', filtrar);
+        if (input.value) { filtrar(); }
+    })();
+    </script>
+    <script src="{{ url_for('static', filename='mobile-nav.js') }}"></script>
+</body>
+</html>

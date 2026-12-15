@@ -1,0 +1,10 @@
+Flask==3.0.3
+Flask-Limiter==3.12
+python-dotenv==1.0.1
+supabase==2.15.1
+google-api-python-client==2.181.0
+google-auth==2.40.3
+google-auth-httplib2==0.2.0
+google-auth-oauthlib==1.2.2
+reportlab==4.4.3
+resend==2.32.2

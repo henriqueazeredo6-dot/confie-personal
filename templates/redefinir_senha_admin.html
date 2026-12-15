@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Redefinir senha - {{ marca_nome|default('CONFIE', true) }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <style>
+        .reset-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:1.5rem; }
+        .reset-card { width:100%; max-width:440px; background:#101014; border:1px solid rgba(255,90,10,.22); border-radius:16px; padding:1.6rem 1.5rem; }
+        .reset-card h1 { font-size:1.4rem; margin:0 0 .3rem; }
+        .reset-card p.sub { color:#a0a4b0; font-size:.9rem; margin:0 0 1.2rem; }
+        .reset-field { display:flex; flex-direction:column; gap:.35rem; margin-bottom:.9rem; }
+        .reset-field label { font-size:.8rem; color:#c9ced8; font-weight:600; }
+        .reset-field input { padding:.7rem .8rem; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:#f0f0f5; font-size:.95rem; }
+        .reset-feedback { padding:.7rem .8rem; border-radius:10px; font-size:.88rem; margin-bottom:1rem; }
+        .reset-feedback.ok { background:rgba(55,214,122,.12); color:#37d67a; border:1px solid rgba(55,214,122,.3); }
+        .reset-feedback.err { background:rgba(255,90,10,.1); color:#ff8a5a; border:1px solid rgba(255,90,10,.3); }
+        .reset-back { display:inline-block; margin-top:1rem; color:#9aa0ab; font-size:.85rem; text-decoration:none; }
+    </style>
+    {% include '_pwa_head.html' %}
+</head>
+<body class="page-login">
+    <div class="reset-wrap">
+        <div class="reset-card">
+            <h1>Redefinir senha</h1>
+            <p class="sub">Defina uma nova senha para um aluno (ou para a sua própria conta). Informe o e-mail exatamente como está cadastrado.</p>
+
+            {% if sucesso %}<div class="reset-feedback ok">{{ sucesso }}</div>{% endif %}
+            {% if erro %}<div class="reset-feedback err">{{ erro }}</div>{% endif %}
+
+            <form method="post" autocomplete="off">
+                <input type="hidden" name="csrf_token" value="{{ (csrf_token if csrf_token is string else csrf_token()) if csrf_token is defined else '' }}">
+                <div class="reset-field">
+                    <label for="email">E-mail da conta</label>
+                    <input type="email" id="email" name="email" placeholder="aluno@email.com" required>
+                </div>
+                <div class="reset-field">
+                    <label for="nova_senha">Nova senha</label>
+                    <input type="password" id="nova_senha" name="nova_senha" minlength="6" placeholder="mínimo 6 caracteres" required>
+                </div>
+                <div class="reset-field">
+                    <label for="confirmar_senha">Confirmar nova senha</label>
+                    <input type="password" id="confirmar_senha" name="confirmar_senha" minlength="6" placeholder="repita a nova senha" required>
+                </div>
+                <button class="button ui-btn ui-btn-primary button-block" type="submit">Redefinir senha</button>
+            </form>
+
+            <a class="reset-back" href="{{ voltar_url|default('/alunos', true) }}">← Voltar</a>
+        </div>
+    </div>
+</body>
+</html>
